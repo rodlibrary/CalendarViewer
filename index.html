@@ -8,6 +8,52 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css">
 <script>{const r=document.documentElement,m=matchMedia('(prefers-color-scheme: dark)'),s=()=>r.setAttribute('data-bs-theme',r.dataset.theme||(m.matches?'dark':'light'));s();new MutationObserver(s).observe(r,{attributes:true,attributeFilter:['data-theme']});m.addEventListener('change',s)}</script>
 <style>
+/* UNI / Rod Library brand layer over Bootstrap. Colors: ur.uni.edu/uni-brand/visual-identity/colors. Fonts: Proxima Nova and Bookmania via the site's Adobe Fonts kit, else Arial and Georgia (UNI's stated fallbacks). */
+:root{--uni-purple:#500778;--uni-gold:#FFB500;--uni-dark:#2E1A47;--uni-dome:#E5E1E6;--uni-dawn:#A884BC;--uni-sans:"proxima-nova","Proxima Nova",Arial,Helvetica,sans-serif;--uni-serif:"bookmania","Bookmania",Georgia,"Times New Roman",serif}
+[data-bs-theme=light]{--bs-primary:#500778;--bs-primary-rgb:80,7,120;--bs-link-color:#500778;--bs-link-color-rgb:80,7,120;--bs-link-hover-color:#2E1A47;--bs-link-hover-color-rgb:46,26,71;--bs-primary-bg-subtle:#f1e8f6;--bs-tertiary-bg:#f5f3f6;--bs-body-color:#1f1a24;--bs-focus-ring-color:rgba(255,181,0,.45)}
+[data-bs-theme=dark]{--bs-body-bg:#1c1424;--bs-body-color:#ece6f0;--bs-secondary-bg:#2c2236;--bs-tertiary-bg:#241b2e;--bs-border-color:#3f3350;--bs-primary:#A66BD3;--bs-primary-rgb:166,107,211;--bs-link-color:#cfb1e6;--bs-link-color-rgb:207,177,230;--bs-link-hover-color:#FFB500;--bs-link-hover-color-rgb:255,181,0;--bs-primary-bg-subtle:#35204a;--bs-focus-ring-color:rgba(255,181,0,.45)}
+[data-bs-theme=light]{color-scheme:light}[data-bs-theme=dark]{color-scheme:dark}
+body{font-family:var(--uni-sans)}
+h1,.h1,h2.h4,#sidebar h2,.uni-title{font-family:var(--uni-serif)}
+.btn-primary{--bs-btn-bg:#500778;--bs-btn-border-color:#500778;--bs-btn-hover-bg:#2E1A47;--bs-btn-hover-border-color:#2E1A47;--bs-btn-active-bg:#2E1A47;--bs-btn-active-border-color:#2E1A47;--bs-btn-color:#fff;--bs-btn-hover-color:#fff}
+.btn-gold{background:var(--uni-gold);border-color:var(--uni-gold);color:#2E1A47;font-weight:700}
+.btn-gold:hover,.btn-gold:focus-visible{background:#ffc840;border-color:#ffc840;color:#2E1A47}
+.btn-outline-secondary{--bs-btn-color:var(--bs-link-color);--bs-btn-border-color:var(--bs-border-color);--bs-btn-hover-bg:var(--bs-primary-bg-subtle);--bs-btn-hover-color:var(--bs-link-color);--bs-btn-hover-border-color:var(--bs-primary)}
+.pagination{--bs-pagination-active-bg:var(--bs-primary);--bs-pagination-active-border-color:var(--bs-primary);--bs-pagination-color:var(--bs-link-color)}
+.form-check-input:checked{background-color:var(--bs-primary);border-color:var(--bs-primary)}
+.form-control:focus,.form-select:focus{border-color:var(--uni-gold);box-shadow:0 0 0 .25rem rgba(255,181,0,.35)}
+:focus-visible{outline:3px solid var(--uni-gold);outline-offset:2px}
+.nav-tabs .nav-link{font-weight:600;color:var(--bs-link-color)}
+.nav-tabs .nav-link.active{border-top:4px solid var(--uni-gold);color:var(--bs-body-color)}
+.facet-limit>.card-header,.facet-limit>summary{background:light-dark(var(--uni-dome),#2c2236)}
+.facet-limit.active{border-left:4px solid var(--uni-gold)}
+.list-group-item.active{background:var(--bs-primary);border-color:var(--bs-primary)}
+.uni-utility{background:#2E1A47;font-size:.875rem}
+.uni-utility a{color:#fff;text-decoration:none;font-weight:600;display:inline-block;padding:.45rem 0}
+.uni-utility a:hover{color:var(--uni-gold)}
+.uni-header{background:#500778;color:#fff;border-bottom:4px solid var(--uni-gold)}
+.uni-brand{display:flex;align-items:center;gap:.9rem;color:#fff;text-decoration:none}
+.uni-brand:hover{color:#fff}
+.uni-mark{font:700 2.1rem/1 Georgia,serif;color:var(--uni-gold);padding-right:.9rem;border-right:2px solid rgba(255,255,255,.35)}
+.uni-site{display:flex;flex-direction:column;line-height:1.15}
+.uni-unit{font-size:.9rem;font-weight:600;color:var(--uni-gold)}
+.uni-title{font-size:1.45rem;font-weight:600}
+.uni-nav{display:flex;flex-wrap:wrap;gap:.25rem 1.25rem;align-items:center}
+.uni-nav .nav-link{color:#fff;font-weight:600;padding:.5rem 0;border:0;background:none;border-bottom:3px solid transparent;min-height:44px}
+.uni-nav .nav-link:hover,.uni-nav .nav-link.active{color:#fff;border-bottom-color:var(--uni-gold)}
+.uni-nav .badge{background:var(--uni-gold)!important;color:#2E1A47}
+.uni-nav .form-check-input{background-color:transparent;border-color:#fff}
+.uni-nav .form-check-input:checked{background-color:var(--uni-gold);border-color:var(--uni-gold)}
+.uni-search{background:#2E1A47;padding:0 0 1.25rem}
+.uni-tabs{display:flex;gap:2px}
+.uni-tab{background:var(--uni-gold);color:#2E1A47;font-weight:700;padding:.55rem 1rem;text-transform:uppercase;font-size:.85rem;border-radius:0 0 .25rem .25rem;margin-bottom:.9rem}
+.uni-search .form-select,.uni-search .form-control{border-color:#fff}
+.uni-footer{background:#2E1A47;color:#e9e2ee;margin-top:2.5rem;padding:2rem 0 1.25rem;font-size:.95rem}
+.uni-footer a{color:#fff}.uni-footer a:hover{color:var(--uni-gold)}
+.uni-footer h2{font:700 1.15rem var(--uni-serif);color:var(--uni-gold);margin-bottom:.5rem}
+.uni-footer .legal{border-top:1px solid rgba(255,255,255,.2);margin-top:1.25rem;padding-top:.9rem;font-size:.85rem;color:#cbbfd5}
+</style>
+<style>
 *{min-width:0}
 body{overflow-x:clip}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -74,7 +120,7 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
 .ymax{position:absolute;left:0;top:-.2rem;font-size:.8rem;color:var(--bs-secondary-color)}
 .colwrap::before{content:"";position:absolute;left:2.2rem;right:0;top:.4rem;border-top:1px dashed var(--bs-border-color)}
 .cols{display:flex;align-items:flex-end;gap:2px;height:160px;padding-top:.4rem}
-.col1{flex:1;background:light-dark(#257de0,#338ced);border-radius:4px 4px 0 0;min-width:2px}
+.col1{flex:1;background:light-dark(#500778,#A66BD3);border-radius:4px 4px 0 0;min-width:2px}
 .col1:hover,.hf:hover,.stack span:hover{filter:brightness(1.15)}
 .xt{position:relative;height:1.3rem;margin-left:2.2rem;font-size:.8rem;color:var(--bs-secondary-color)}
 .xt span{position:absolute;border-left:1px solid var(--bs-border-color);padding-left:3px}
@@ -85,7 +131,7 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
 .hb{display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr) 2.5rem;gap:.5rem;align-items:center;padding:.2rem 0;font-size:.9rem}
 .hl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ht{height:14px;background:var(--bs-secondary-bg);border-radius:0 4px 4px 0}
-.hf{display:block;height:100%;background:light-dark(#257de0,#338ced);border-radius:0 4px 4px 0;min-width:2px}
+.hf{display:block;height:100%;background:light-dark(#500778,#A66BD3);border-radius:0 4px 4px 0;min-width:2px}
 .hn{text-align:right;font-variant-numeric:tabular-nums;color:var(--bs-secondary-color)}
 .stack{display:flex;gap:2px;height:22px;margin:.5rem 0}
 .stack span:first-child{border-radius:4px 0 0 4px}.stack span:last-child{border-radius:0 4px 4px 0}
@@ -96,26 +142,28 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
 </head>
 <body>
 
-<nav class="navbar navbar-expand-md navbar-dark bg-dark topbar" aria-label="Site">
-  <div class="container-xl flex-wrap gap-2">
-    <a class="navbar-brand" href="#" id="home">Calendar Archive</a>
-    <ul class="navbar-nav flex-row flex-wrap gap-3 ms-auto align-items-center">
-      <li class="nav-item"><button class="nav-link btn btn-link" id="nav-dash">Dashboard</button></li>
-      <li class="nav-item"><button class="nav-link btn btn-link" id="nav-bm">Bookmarks <span class="badge text-bg-secondary" id="bmcount">0</span></button></li>
-      <li class="nav-item"><label class="nav-link mb-0" for="file" role="button">Open .ics or .zip</label><input id="file" type="file" accept=".ics,.zip,text/calendar" multiple hidden></li>
-      <li class="nav-item"><button class="nav-link btn btn-link" id="sample">Sample data</button></li>
-      <li class="nav-item"><div class="form-check form-switch text-light mb-0 d-flex align-items-center gap-2"><input class="form-check-input" type="checkbox" role="switch" id="mask" checked><label class="form-check-label" for="mask">Mask restricted</label></div></li>
-    </ul>
+<div class="uni-utility"><div class="container-xl d-flex flex-wrap gap-4 justify-content-end"><a href="https://library.uni.edu/" target="_blank" rel="noopener">Rod Library</a><a href="https://www.uni.edu/" target="_blank" rel="noopener">uni.edu</a></div></div>
+<header class="uni-header">
+  <div class="container-xl d-flex flex-wrap align-items-center gap-3 py-3">
+    <a class="uni-brand" href="#" id="home"><span class="uni-mark" aria-hidden="true">UNI</span><span class="uni-site"><span class="uni-unit">Rod Library</span><span class="uni-title" id="sitetitle">Calendar Archive</span></span></a>
+    <nav class="uni-nav ms-auto" aria-label="Viewer">
+      <button class="nav-link" id="nav-dash">Dashboard</button>
+      <button class="nav-link" id="nav-bm">Bookmarks <span class="badge" id="bmcount">0</span></button>
+      <label class="nav-link mb-0" for="file" role="button">Open .ics or .zip</label><input id="file" type="file" accept=".ics,.zip,text/calendar" multiple hidden>
+      <button class="nav-link" id="sample">Sample data</button>
+      <div class="form-check form-switch mb-0 d-flex align-items-center gap-2"><input class="form-check-input" type="checkbox" role="switch" id="mask" checked><label class="form-check-label fw-semibold" for="mask">Mask restricted</label></div>
+    </nav>
   </div>
-</nav>
-<div class="navbar-search py-3">
+</header>
+<div class="uni-search">
   <div class="container-xl">
+    <div class="uni-tabs"><span class="uni-tab">Search this calendar</span></div>
     <form class="search-query-form" id="sform" role="search">
       <label for="q" class="visually-hidden">Search</label>
       <div class="input-group">
         <select class="form-select" id="qf" aria-label="Search in"><option value="all">All fields</option><option value="title">Title</option><option value="people">People</option><option value="subject">Subject</option><option value="description">Description</option></select>
-        <input class="form-control" id="q" type="search" placeholder="Search..." autocomplete="off">
-        <button class="btn btn-primary" type="submit" id="search"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg> Search</button>
+        <input class="form-control" id="q" type="search" placeholder="Search events, people, subjects..." autocomplete="off">
+        <button class="btn btn-gold" type="submit" id="search"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg> Search</button>
       </div>
     </form>
   </div>
@@ -130,6 +178,15 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
   </div>
   <p class="note mt-4" id="samplenote">Sample data: a fictional hydrologist's calendar, 2018–2021. Names, emails and Drive links are made up. Open your own export to replace it; files stay in your browser.</p>
 </main>
+<footer class="uni-footer">
+  <div class="container-xl">
+    <div class="row g-4">
+      <div class="col-md-6"><h2>Rod Library</h2><p class="mb-1">University of Northern Iowa</p><p class="mb-1">1227 W. 27th Street, Cedar Falls, IA 50614-3675</p><p class="mb-0">(319) 273-2838</p></div>
+      <div class="col-md-6"><h2>About this viewer</h2><p class="mb-1">A discovery interface for calendars preserved as iCalendar (.ics) files.</p><p class="mb-0"><a href="https://library.uni.edu/" target="_blank" rel="noopener">library.uni.edu</a> · <a href="https://github.com/rodlibrary/CalendarViewer" target="_blank" rel="noopener">Source on GitHub</a></p></div>
+    </div>
+    <div class="legal">Prototype. Calendar files you open are read in your browser and are not uploaded.</div>
+  </div>
+</footer>
 
 <dialog id="modal" aria-labelledby="mtitle">
   <div class="modal-header border-bottom p-3"><h2 class="h5 mb-0" id="mtitle">Facet</h2><button class="btn-close" id="mclose" aria-label="Close"></button></div>
@@ -366,7 +423,7 @@ function results(){
 }
 function render(){
   R=results();
-  $('#bmcount').textContent=bm.size;
+  $('#bmcount').textContent=bm.size;$('#nav-dash').classList.toggle('active',view=='dash');$('#nav-bm').classList.toggle('active',view=='bookmarks');
   if(view=='show'&&cur){renderTools();renderShow();return}
   renderFacets();view=='dash'?renderDash():renderResults();
 }
@@ -553,7 +610,7 @@ function load(list,label){
   cals=list.map(t=>parseICS(t)).filter(c=>c.events.length);
   sel={};q='';$('#q').value='';cur=null;curAtt=null;page=1;view='search';build();render();
   const names=[...new Set(cals.map(c=>c.name).filter(Boolean))];
-  $('#home').textContent=(names.length==1?names[0]:names.length?names.length+' calendars':'Calendar')+' · Calendar Archive';
+  $('#sitetitle').textContent='Calendar Archive'+(names.length==1?': '+names[0]:names.length>1?': '+names.length+' calendars':'');
   $('#samplenote').hidden=label!='sample data';
 }
 async function readFiles(files){
@@ -574,7 +631,7 @@ addEventListener('dragover',ev=>ev.preventDefault());
 addEventListener('drop',ev=>{ev.preventDefault();dc=0;$('#drop').classList.remove('on');if(ev.dataTransfer.files.length)readFiles([...ev.dataTransfer.files])});
 
 /* ---------- dashboard ---------- */
-const BLUE='light-dark(#257de0,#338ced)',ORANGE='light-dark(#f47230,#e76624)',AQUA='light-dark(#00b894,#00a888)',GRAY='light-dark(#b4b4b4,#5a5a5a)';
+const BLUE='light-dark(#500778,#A66BD3)',S1='light-dark(#7A2EA8,#A66BD3)',ORANGE='light-dark(#E39A00,#D18E00)',AQUA='light-dark(#1E9C94,#2AA39B)',GRAY='light-dark(#b9b4bd,#5a5060)';
 const heat=(n,mx)=>n?'color-mix(in srgb, '+BLUE+' '+Math.round(18+n/mx*82)+'%, var(--bs-body-bg))':'var(--bs-secondary-bg)';
 function hbar(title,entries,fk,note){
   const top=entries.slice(0,10),mx=Math.max(1,...top.map(x=>x[1]));
@@ -610,7 +667,7 @@ function renderDash(){
   // bars
   const sizes=[['1',0],['2',0],['3–5',0],['6–10',0],['11+',0]];for(const e of vis){const n=e.attendees.filter(a=>a.type=='INDIVIDUAL').length||1;sizes[n<=1?0:n==2?1:n<=5?2:n<=10?3:4][1]++}
   const rs={accepted:0,tentative:0,declined:0,'no reply':0};for(const e of vis)for(const a of e.attendees){if(a.type!='INDIVIDUAL'||(e.organizer&&a.email==e.organizer.email))continue;const s=a.status=='accepted'?'accepted':a.status=='tentative'?'tentative':a.status=='declined'?'declined':'no reply';rs[s]++}
-  const rt=Object.values(rs).reduce((a,b)=>a+b,0)||1,rc={accepted:BLUE,tentative:ORANGE,declined:AQUA,'no reply':GRAY};
+  const rt=Object.values(rs).reduce((a,b)=>a+b,0)||1,rc={accepted:S1,tentative:ORANGE,declined:AQUA,'no reply':GRAY};
   h+='<div class="row g-3">'+hbar('Top people',tally(vis,'people'),'people')+hbar('Top subjects (LCSH)',tally(vis,'subjects'),'subjects','Suggested headings, pending archivist review.')+hbar('Top locations',tally(vis,'locations'),'locations')+hbar('Attachment types',tally(vis,'attach').filter(x=>x[0]!='No attachments'),'attach')+
    '<div class="col-md-6"><div class="card h-100"><div class="card-body"><h3 class="h6">Responses from invited guests</h3><div class="stack">'+Object.entries(rs).filter(x=>x[1]).map(([k,n])=>'<span style="width:'+(n/rt*100)+'%;background:'+rc[k]+'" data-tip="'+k+': '+n+' ('+Math.round(n/rt*100)+'%)"></span>').join('')+'</div><ul class="legend">'+Object.entries(rs).map(([k,n])=>'<li><span class="sw" style="background:'+rc[k]+'"></span>'+k+' <span class="note">'+n+' · '+Math.round(n/rt*100)+'%</span></li>').join('')+'</ul><p class="note mb-0">Guest responses as of the export date; the organizer is left out.</p></div></div></div>'+
    hbar('Meeting size (people per event)',sizes,null).replace('<div class="hbars">','<div class="hbars sized">')+'</div>';
