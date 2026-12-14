@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calendar archive viewer</title>
+<meta name="claude:search" content="A Blacklight-style discovery interface for archival researchers exploring a person's calendar exported from Google Calendar as an .ics file. Researchers search by field, narrow results with a Limit your search sidebar of facets for people, LCSH subjects, keywords, locations and attachments plus a date range histogram, page through numbered results, bookmark events and open full record pages with attendees, attachments and the original iCalendar source. Resembles Blacklight and ePADD.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css">
+<script>{const r=document.documentElement,m=matchMedia('(prefers-color-scheme: dark)'),s=()=>r.setAttribute('data-bs-theme',r.dataset.theme||(m.matches?'dark':'light'));s();new MutationObserver(s).observe(r,{attributes:true,attributeFilter:['data-theme']});m.addEventListener('change',s)}</script>
+<style>
+*{min-width:0}
+body{overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.topbar .navbar-brand{font-weight:600}
+.navbar-search{background:var(--bs-tertiary-bg);border-bottom:1px solid var(--bs-border-color)}
+.search-query-form{max-width:900px;width:100%}
+.search-query-form select{flex:0 0 auto;width:auto;max-width:9.5rem}
+.form-control,.form-select,.btn{min-height:44px;font-size:1rem}
+.btn-sm.page-link,.facet-select,.remove-filter{min-height:0}
+#facwrap>summary{list-style:none}#facwrap>summary::-webkit-details-marker{display:none}@media(max-width:991px){#sidebar h2{display:none}}
+#sidebar h2{font-size:1.1rem;margin:.25rem 0 .75rem}
+.facet-limit{margin-bottom:.75rem}
+.facet-limit>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:.65rem .9rem;font-weight:600;min-height:44px}
+.facet-limit>summary::-webkit-details-marker{display:none}
+.facet-limit>summary::after{content:"";width:.55rem;height:.55rem;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+.facet-limit[open]>summary::after{transform:rotate(45deg)}
+.facet-limit.active>.card-header,.facet-limit.active>summary{background:var(--bs-primary-bg-subtle)}
+.facet-values{list-style:none;margin:0;padding:0}
+.facet-values li{display:flex;gap:.5rem;justify-content:space-between;align-items:baseline;padding:.2rem 0}
+.facet-label{overflow-wrap:anywhere}
+.facet-select{padding:0;border:0;background:none;color:var(--bs-link-color);text-align:left;text-decoration:none}
+.facet-select:hover{text-decoration:underline}
+.facet-values .selected{font-weight:600}
+.remove-filter{border:0;background:none;color:var(--bs-secondary-color);padding:0 .25rem}
+.facet-count{color:var(--bs-secondary-color);font-size:.875rem;font-variant-numeric:tabular-nums}
+.more_facets{border:0;background:none;color:var(--bs-link-color);padding:.35rem 0 0;font-size:.95rem}
+#hist{display:flex;align-items:flex-end;gap:1px;height:70px;margin:.25rem 0}
+#hist button{flex:1;border:0;padding:0;background:var(--bs-secondary-bg);min-height:2px}
+#hist button.in{background:var(--bs-primary)}
+#hist button:hover{background:var(--bs-link-hover-color)}
+.dual{position:relative;height:28px}
+.dual input{position:absolute;inset:0;width:100%;pointer-events:none;appearance:none;background:none;margin:0;height:28px}
+.dual input::-webkit-slider-thumb{pointer-events:auto;appearance:none;width:20px;height:20px;border-radius:50%;background:var(--bs-body-bg);border:3px solid var(--bs-primary);cursor:grab}
+.dual input::-moz-range-thumb{pointer-events:auto;width:14px;height:14px;border-radius:50%;background:var(--bs-body-bg);border:3px solid var(--bs-primary);cursor:grab}
+.dual::before{content:"";position:absolute;left:0;right:0;top:13px;height:2px;background:var(--bs-border-color)}
+.range-inputs{display:grid;grid-template-columns:minmax(0,1fr);gap:.35rem}.range-inputs span{display:none}
+#appliedParams{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.constraint .filter-name::after{content:"›";margin:0 .4rem;opacity:.6}
+.constraint .btn{min-height:36px;font-size:.9rem}
+.sort-pagination{border-bottom:1px solid var(--bs-border-color)}
+.document{border-bottom:1px solid var(--bs-border-color);padding:1rem 0}
+.index_title{font-size:1.2rem;margin:0}
+.index_title a{text-decoration:none}
+.index_title a:hover{text-decoration:underline}
+.document-counter{color:var(--bs-secondary-color);margin-right:.25rem}
+.document-metadata{margin:.5rem 0 0}
+.document-metadata dt{font-weight:600}
+@media(min-width:768px){.document-metadata dt{text-align:end}}
+.toggle-bookmark{white-space:nowrap;font-size:.9rem}
+.toggle-bookmark input{width:1.1em;height:1.1em}
+.desc{white-space:pre-wrap;overflow-wrap:anywhere}
+#viewer img{max-width:100%;background:#fff;display:block;margin:auto}
+#viewer pre{white-space:pre-wrap;max-height:360px;overflow:auto;font-size:.85rem;background:var(--bs-body-bg);padding:.75rem;border-radius:.25rem}
+#viewer iframe{width:100%;height:460px;border:0;background:#fff}
+.raw{font-size:.8rem;max-height:320px;overflow:auto;background:var(--bs-tertiary-bg);padding:.75rem;border-radius:.25rem}
+.note{font-size:.875rem;color:var(--bs-secondary-color)}
+dialog{border:1px solid var(--bs-border-color);border-radius:.5rem;padding:0;width:min(640px,94vw);background:var(--bs-body-bg);color:var(--bs-body-color)}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+#drop{position:fixed;inset:0;background:rgb(13 110 253/.85);color:#fff;display:none;place-items:center;font-size:1.75rem;font-weight:600;z-index:2000}
+#drop.on{display:grid}
+.att-table td,.att-table th{vertical-align:top}
+.kpi{font-size:1.6rem;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+.colwrap{position:relative;padding-left:2.2rem;border-bottom:1px solid var(--bs-border-color)}
+.ymax{position:absolute;left:0;top:-.2rem;font-size:.8rem;color:var(--bs-secondary-color)}
+.colwrap::before{content:"";position:absolute;left:2.2rem;right:0;top:.4rem;border-top:1px dashed var(--bs-border-color)}
+.cols{display:flex;align-items:flex-end;gap:2px;height:160px;padding-top:.4rem}
+.col1{flex:1;background:light-dark(#257de0,#338ced);border-radius:4px 4px 0 0;min-width:2px}
+.col1:hover,.hf:hover,.stack span:hover{filter:brightness(1.15)}
+.xt{position:relative;height:1.3rem;margin-left:2.2rem;font-size:.8rem;color:var(--bs-secondary-color)}
+.xt span{position:absolute;border-left:1px solid var(--bs-border-color);padding-left:3px}
+.heat{border-collapse:separate;border-spacing:2px;font-size:.78rem;width:100%}
+.heat th{font-weight:500;color:var(--bs-secondary-color);text-align:center;padding:0 2px}
+.heat tbody th{text-align:right;padding-right:6px}
+.heat td{text-align:center;height:26px;min-width:22px;border-radius:3px;font-variant-numeric:tabular-nums}
+.hb{display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr) 2.5rem;gap:.5rem;align-items:center;padding:.2rem 0;font-size:.9rem}
+.hl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ht{height:14px;background:var(--bs-secondary-bg);border-radius:0 4px 4px 0}
+.hf{display:block;height:100%;background:light-dark(#257de0,#338ced);border-radius:0 4px 4px 0;min-width:2px}
+.hn{text-align:right;font-variant-numeric:tabular-nums;color:var(--bs-secondary-color)}
+.stack{display:flex;gap:2px;height:22px;margin:.5rem 0}
+.stack span:first-child{border-radius:4px 0 0 4px}.stack span:last-child{border-radius:0 4px 4px 0}
+.legend{list-style:none;padding:0;margin:.5rem 0;display:flex;flex-wrap:wrap;gap:.35rem 1rem;font-size:.9rem}
+.sw{display:inline-block;width:.8rem;height:.8rem;border-radius:2px;margin-right:.35rem;vertical-align:-1px}
+#tip{position:fixed;z-index:3000;pointer-events:none;background:var(--bs-body-bg);color:var(--bs-body-color);border:1px solid var(--bs-border-color);box-shadow:0 4px 14px rgb(0 0 0/.15);border-radius:.375rem;padding:.3rem .55rem;font-size:.85rem;display:none}
+</style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-md navbar-dark bg-dark topbar" aria-label="Site">
+  <div class="container-xl flex-wrap gap-2">
+    <a class="navbar-brand" href="#" id="home">Calendar Archive</a>
+    <ul class="navbar-nav flex-row flex-wrap gap-3 ms-auto align-items-center">
+      <li class="nav-item"><button class="nav-link btn btn-link" id="nav-dash">Dashboard</button></li>
+      <li class="nav-item"><button class="nav-link btn btn-link" id="nav-bm">Bookmarks <span class="badge text-bg-secondary" id="bmcount">0</span></button></li>
+      <li class="nav-item"><label class="nav-link mb-0" for="file" role="button">Open .ics or .zip</label><input id="file" type="file" accept=".ics,.zip,text/calendar" multiple hidden></li>
+      <li class="nav-item"><button class="nav-link btn btn-link" id="sample">Sample data</button></li>
+      <li class="nav-item"><div class="form-check form-switch text-light mb-0 d-flex align-items-center gap-2"><input class="form-check-input" type="checkbox" role="switch" id="mask" checked><label class="form-check-label" for="mask">Mask restricted</label></div></li>
+    </ul>
+  </div>
+</nav>
+<div class="navbar-search py-3">
+  <div class="container-xl">
+    <form class="search-query-form" id="sform" role="search">
+      <label for="q" class="visually-hidden">Search</label>
+      <div class="input-group">
+        <select class="form-select" id="qf" aria-label="Search in"><option value="all">All fields</option><option value="title">Title</option><option value="people">People</option><option value="subject">Subject</option><option value="description">Description</option></select>
+        <input class="form-control" id="q" type="search" placeholder="Search..." autocomplete="off">
+        <button class="btn btn-primary" type="submit" id="search"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg> Search</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div id="tip" role="tooltip"></div>
+<div id="drop">Drop .ics or Takeout .zip to load</div>
+
+<main class="container-xl py-3">
+  <div class="row g-4">
+    <aside class="col-lg-3" id="sidebar" aria-label="Limit your search"></aside>
+    <section class="col-lg-9" id="content" aria-live="polite"></section>
+  </div>
+  <p class="note mt-4" id="samplenote">Sample data: a fictional hydrologist's calendar, 2018–2021. Names, emails and Drive links are made up. Open your own export to replace it; files stay in your browser.</p>
+</main>
+
+<dialog id="modal" aria-labelledby="mtitle">
+  <div class="modal-header border-bottom p-3"><h2 class="h5 mb-0" id="mtitle">Facet</h2><button class="btn-close" id="mclose" aria-label="Close"></button></div>
+  <div class="p-3"><div class="btn-group mb-3" role="group" aria-label="Sort values"><button class="btn btn-outline-secondary btn-sm" data-ms="alpha">A–Z sort</button><button class="btn btn-outline-secondary btn-sm" data-ms="count">Numerical sort</button></div>
+  <input class="form-control mb-3" id="mfilter" placeholder="Filter values" aria-label="Filter values">
+  <ul class="facet-values" id="mlist" style="max-height:55vh;overflow:auto"></ul></div>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- iCalendar parsing ---------- */
+const unfold=t=>t.replace(/\r\n?/g,'\n').replace(/\n[ \t]/g,'');
+function parseLine(l){
+  let i=0,q=false;
+  for(;i<l.length;i++){const c=l[i];if(c=='"')q=!q;else if(c==':'&&!q)break}
+  const head=l.slice(0,i),value=l.slice(i+1);
+  const parts=head.match(/(?:[^;"]|"[^"]*")+/g)||[head];
+  const params={};
+  for(const p of parts.slice(1)){const k=p.indexOf('=');if(k>0)params[p.slice(0,k).toUpperCase()]=p.slice(k+1).replace(/^"|"$/g,'')}
+  return{name:parts[0].toUpperCase(),params,value};
+}
+const unesc=v=>v.replace(/\\n/gi,'\n').replace(/\\([,;\\])/g,'$1');
+function parseICS(text){
+  const cal={name:'',tz:'',events:[]};let cur=null,raw=[];const stack=[];
+  for(const l of unfold(text).split('\n')){
+    if(!l.trim())continue;
+    const p=parseLine(l);
+    if(p.name=='BEGIN'){stack.push(p.value.toUpperCase());if(p.value.toUpperCase()=='VEVENT'){cur={props:[]};raw=[]}if(cur)raw.push(l);continue}
+    if(cur)raw.push(l);
+    if(p.name=='END'){const v=stack.pop();if(v=='VEVENT'&&cur){cur.raw=raw.join('\n');cal.events.push(cur);cur=null}continue}
+    if(cur&&stack[stack.length-1]=='VEVENT')cur.props.push(p);
+    else if(!cur&&stack[stack.length-1]=='VCALENDAR'){if(p.name=='X-WR-CALNAME')cal.name=unesc(p.value);if(p.name=='X-WR-TIMEZONE')cal.tz=p.value}
+  }
+  return cal;
+}
+function toWall(date,tz){
+  try{const f=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    const o={};for(const x of f.formatToParts(date))o[x.type]=x.value;
+    return new Date(Date.UTC(+o.year,o.month-1,+o.day,+o.hour%24,+o.minute,+o.second))}catch(e){return date}
+}
+function parseDate(p,calTz){
+  const m=String(p.value).match(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)(Z)?)?/);if(!m)return null;
+  const[,Y,M,D,h,mi,s,z]=m;
+  let d=new Date(Date.UTC(+Y,M-1,+D,+(h||0),+(mi||0),+(s||0)));let tz=p.params.TZID||calTz||'UTC';
+  if(z){if(calTz)d=toWall(d,calTz);else tz='UTC'}
+  return{d,allDay:!h,tz};
+}
+const DAYS=['SU','MO','TU','WE','TH','FR','SA'];
+function expand(start,rule,tz){
+  const r=Object.fromEntries(rule.split(';').map(x=>x.split('=')));
+  const iv=+(r.INTERVAL||1),count=r.COUNT?+r.COUNT:Infinity;
+  const until=r.UNTIL?parseDate({value:r.UNTIL,params:{}},tz)?.d:null;
+  const hard=until||new Date(Date.UTC(start.getUTCFullYear()+(count<Infinity?40:5),0,1));
+  const by=r.BYDAY&&r.FREQ=='WEEKLY'?r.BYDAY.split(',').map(d=>DAYS.indexOf(d.slice(-2))).sort():null;
+  const out=[];let n=0;
+  for(let i=0;i<5000&&n<count&&out.length<1500;i++){
+    if(by){const wk=new Date(start);wk.setUTCDate(start.getUTCDate()-start.getUTCDay()+7*iv*i);
+      for(const d of by){const t=new Date(wk);t.setUTCDate(wk.getUTCDate()+d);if(t<start)continue;if(t>hard||n>=count)return out;out.push(t);n++}}
+    else{const t=new Date(start);
+      if(r.FREQ=='DAILY')t.setUTCDate(t.getUTCDate()+iv*i);else if(r.FREQ=='WEEKLY')t.setUTCDate(t.getUTCDate()+7*iv*i);
+      else if(r.FREQ=='MONTHLY')t.setUTCMonth(t.getUTCMonth()+iv*i);else if(r.FREQ=='YEARLY')t.setUTCFullYear(t.getUTCFullYear()+iv*i);
+      else return[start];
+      if(t>hard)return out;out.push(t);n++}
+  }
+  return out;
+}
+function humanRule(rule){
+  if(!rule)return'';const r=Object.fromEntries(rule.split(';').map(x=>x.split('=')));
+  const f={DAILY:'day',WEEKLY:'week',MONTHLY:'month',YEARLY:'year'}[r.FREQ]||r.FREQ;
+  let s='Every '+(+r.INTERVAL>1?r.INTERVAL+' '+f+'s':f);
+  if(r.BYDAY)s+=' on '+r.BYDAY.split(',').map(d=>WD[DAYS.indexOf(d.slice(-2))]).join(', ');
+  if(r.COUNT)s+=', '+r.COUNT+' times';
+  if(r.UNTIL){const u=parseDate({value:r.UNTIL,params:{}});if(u)s+=', until '+fmtD(u.d)}
+  return s;
+}
+const mail=v=>String(v).replace(/^mailto:/i,'');
+const fileFromUrl=u=>{try{return decodeURIComponent(new URL(u).pathname.split('/').pop())||'Linked file'}catch(e){return'Linked file'}};
+function cleanDesc(raw){
+  let d=raw,conf='';const i=d.indexOf('-::~:~::~');
+  if(i>=0){conf=(d.slice(i).match(/https:\/\/(meet\.google\.com|[\w.]*zoom\.us)\/[\w\-/?=.]+/)||[''])[0];d=d.slice(0,i)}
+  if(/<[a-z][\s\S]*>/i.test(d)){const doc=new DOMParser().parseFromString(d.replace(/<br\s*\/?>/gi,'\n').replace(/<\/(p|div|li)>/gi,'\n'),'text/html');d=doc.body.textContent||''}
+  if(!conf)conf=(d.match(/https:\/\/(meet\.google\.com|[\w.]*zoom\.us)\/[\w\-/?=.]+/)||[''])[0];
+  return{text:d.trim(),conf};
+}
+
+/* ---------- subject mapping (keyword → LCSH heading) ---------- */
+const LCSH=[
+ [/nitrate/,'Nitrates'],[/nitrate|pollut|runoff/,'Water--Pollution'],[/water quality/,'Water quality'],[/drinking water/,'Drinking water'],
+ [/\briver/,'Rivers'],[/hydrolog/,'Hydrology'],[/fieldwork|sampling|sample/,'Water--Sampling'],[/farm|agricultur|fertiliz/,'Agricultural pollution'],
+ [/grant|proposal|program officer|renewal/,'Research grants'],[/budget/,'Budget'],[/dissertation|defense|thesis/,'Dissertations, Academic'],
+ [/hiring|search committee|candidate/,'Employee selection'],[/faculty meeting|department meeting|chair/,'Universities and colleges--Faculty'],
+ [/curriculum|course|lecture|teaching|office hours|syllabus/,'College teaching'],[/conference|symposium|panel|poster session/,'Congresses and conventions'],
+ [/press|reporter|journalist|interview with .*daily/,'Press'],[/archiv|records transfer|donor agreement/,'Archives'],
+ [/digital preservation|dataset|repository|deposit/,'Digital preservation'],[/oral history/,'Oral history'],[/covid|pandemic/,'COVID-19 (Disease)'],
+ [/community meeting|public meeting|town hall/,'Public meetings'],[/peer review|reviewer/,'Peer review'],[/manuscript|journal|paper/,'Scholarly publishing'],
+ [/safety/,'Laboratories--Safety measures'],[/sabbatical/,'Sabbatical leave'],[/undergraduate research|students?\b/,'College students']
+];
+const lcshUrl=h=>'https://id.loc.gov/search/?q='+encodeURIComponent(h)+'&q=cs:http://id.loc.gov/authorities/subjects';
+let custom=store.get('cav-map',[]);
+
+/* ---------- keywords ---------- */
+const STOP=new Set('about above after again against also among another because been before being below between both bring could does doing down during each from further have having here into itself just more most other over please same should some such than that their them then there these they this those through under until very were what when where which while will with would your yours meeting meet google join learn section edit support answer users https http event calendar invitation invite reply view more details this today tomorrow week weeks discuss review notes agenda time call zoom dial copy link'.split(' '));
+const words=s=>(s.toLowerCase().match(/[a-z][a-z\-']{3,}/g)||[]).filter(w=>!STOP.has(w)&&!w.includes('--'));
+
+/* ---------- state ---------- */
+let prevView='search';
+let cals=[],E=[],months=[],sel={},q='',qf='all',lo=0,hi=0,cur=null,curAtt=null,view='search',page=1,per=+store.get('cav-per',20),sort='relevance',R=[];
+let bm=new Set(store.get('cav-bm',[]));const key=e=>e.uid+'|'+e.start.getTime();
+const FACETS=[['people','People'],['subjects','Subjects (LCSH)'],['keywords','Keywords'],['locations','Locations'],['attach','Attachments'],['kind','Entry type'],['vis','Visibility'],['cal','Calendar']];
+let open=store.get('cav-open2',{date:1,people:1,subjects:1}),modalK=null,modalSort='count';
+
+function build(){
+  const mask=$('#mask').checked;E=[];
+  for(const cal of cals){
+    const tz=cal.tz,base=[],over={};
+    for(const e of cal.events){
+      const g=n=>e.props.find(p=>p.name==n),all=n=>e.props.filter(p=>p.name==n);
+      const st=g('DTSTART');if(!st)continue;const s=parseDate(st,tz);if(!s)continue;
+      const en=g('DTEND');const end=en?parseDate(en,tz):null;
+      const{text,conf}=cleanDesc(unesc(g('DESCRIPTION')?.value||''));
+      const org=g('ORGANIZER');
+      const attendees=all('ATTENDEE').map(a=>({name:a.params.CN||mail(a.value),email:mail(a.value),status:(a.params.PARTSTAT||'').toLowerCase(),type:(a.params.CUTYPE||'INDIVIDUAL').toUpperCase(),role:a.params.ROLE||''}));
+      const rec={uid:g('UID')?.value||'u'+Math.random(),summary:unesc(g('SUMMARY')?.value||'(no title)'),start:s.d,allDay:s.allDay,tz:s.tz,
+        dur:end?end.d-s.d:(s.allDay?864e5:0),location:unesc(g('LOCATION')?.value||''),desc:text,conf:g('X-GOOGLE-CONFERENCE')?.value||conf,
+        organizer:org?{name:org.params.CN||mail(org.value),email:mail(org.value)}:null,attendees,
+        attach:all('ATTACH').map(a=>({name:a.params.FILENAME||a.params['X-FILENAME']||fileFromUrl(a.value),type:a.params.FMTTYPE||'',inline:(a.params.ENCODING||'').toUpperCase()=='BASE64',value:a.value})),
+        status:g('STATUS')?.value||'',cls:(g('CLASS')?.value||'PUBLIC').toUpperCase(),created:g('CREATED')?.value||'',modified:g('LAST-MODIFIED')?.value||'',
+        rrule:g('RRULE')?.value||'',raw:e.raw,cal:cal.name||'Calendar',calTz:tz};
+      const rid=g('RECURRENCE-ID');
+      if(rid){const r=parseDate(rid,tz);over[rec.uid+'|'+r?.d.getTime()]=rec;continue}
+      if(rec.rrule){
+        const ex=new Set(all('EXDATE').flatMap(x=>x.value.split(',').map(v=>parseDate({value:v,params:x.params},tz)?.d.getTime())));
+        for(const t of expand(rec.start,rec.rrule,tz))if(!ex.has(t.getTime()))base.push({...rec,start:t,series:true});
+      }else base.push(rec);
+    }
+    const used=new Set();
+    for(const r of base){const k=r.uid+'|'+r.start.getTime();if(over[k]){used.add(k);E.push({...over[k],series:true,rrule:r.rrule,moved:true})}else E.push(r)}
+    for(const k in over)if(!used.has(k))E.push({...over[k],series:true,moved:true});
+  }
+  E=E.filter(e=>!isNaN(e.start));
+  E.sort((a,b)=>a.start-b.start);
+  E.forEach((e,i)=>{
+    e.i=i;e.restricted=e.cls!='PUBLIC';const hide=mask&&e.restricted;e.hide=hide;
+    const ppl=new Set();if(!hide){if(e.organizer)ppl.add(e.organizer.name);for(const a of e.attendees)if(a.type=='INDIVIDUAL')ppl.add(a.name)}
+    const txt=hide?'':(e.summary+' \n '+e.desc).toLowerCase();
+    const subj=new Set();
+    if(!hide){for(const[re,h]of LCSH)if(re.test(txt))subj.add(h);for(const m of custom)if(txt.includes(m.t.toLowerCase()))subj.add(m.h)}
+    const locs=[];if(!hide){if(e.location)locs.push(e.location.split(',')[0].trim());for(const a of e.attendees)if(a.type=='RESOURCE'||a.type=='ROOM')locs.push(a.name)}
+    const at=hide?[]:e.attach.map(a=>typeLabel(a));
+    const kind=[e.series?'Recurring series':'Single event'];if(e.allDay)kind.push('All-day');if(!hide&&e.conf)kind.push('Video call');if(e.moved)kind.push('Rescheduled instance');if(e.status=='CANCELLED')kind.push('Cancelled');
+    e.f={people:[...ppl],subjects:[...subj],keywords:hide?[]:[...new Set(words(e.summary+' '+e.desc))],locations:[...new Set(locs)],attach:at.length?[...new Set(at)]:['No attachments'],kind,vis:[e.restricted?'Restricted ('+e.cls.toLowerCase()+')':'Public / default'],cal:[e.cal]};
+    e.text=hide?'':[e.summary,e.desc,e.location,...ppl,...e.attendees.map(a=>a.email),...e.attach.map(a=>a.name),...subj].join(' ').toLowerCase();
+    const d=e.start;e.ym=d.getUTCFullYear()*12+d.getUTCMonth();
+  });
+  // keep only keywords that recur
+  const kc={};for(const e of E)for(const k of e.f.keywords)kc[k]=(kc[k]||0)+1;
+  for(const e of E)e.f.keywords=e.f.keywords.filter(k=>kc[k]>1);
+  if(E.length){const a=E[0].ym,b=E[E.length-1].ym;months=[];for(let m=a;m<=b;m++)months.push(m)}else months=[0];
+  lo=0;hi=months.length-1;
+}
+function typeLabel(a){
+  const t=(a.type||'').toLowerCase(),n=a.name.toLowerCase();
+  if(t.includes('google-apps.document'))return'Google Doc';if(t.includes('google-apps.spreadsheet'))return'Google Sheet';if(t.includes('google-apps.presentation'))return'Google Slides';
+  if(t.includes('pdf')||n.endsWith('.pdf'))return'PDF';if(t.startsWith('image/')||/\.(png|jpe?g|gif|svg|webp)$/.test(n))return'Image';
+  if(t.startsWith('text/')||n.endsWith('.txt'))return'Text';if(/word|\.docx?$/.test(t+n))return'Word document';if(/sheet|excel|\.xlsx?$|\.csv$/.test(t+n))return'Spreadsheet';
+  if(/presentation|\.pptx?$/.test(t+n))return'Presentation';return'Other file';
+}
+const short={'Google Doc':'DOC','Google Sheet':'SHEET','Google Slides':'SLIDE','PDF':'PDF','Image':'IMG','Text':'TXT','Word document':'DOC','Spreadsheet':'XLS','Presentation':'PPT','Other file':'FILE'};
+
+/* ---------- filtering ---------- */
+const mIdx=e=>e.ym-months[0];
+function fieldText(e){
+  if(e.hide)return'';
+  if(qf=='title')return e.summary.toLowerCase();
+  if(qf=='people')return(e.f.people.join(' ')+' '+e.attendees.map(a=>a.email).join(' ')).toLowerCase();
+  if(qf=='subject')return e.f.subjects.join(' ').toLowerCase();
+  if(qf=='description')return e.desc.toLowerCase();
+  return e.text+' '+e.summary.toLowerCase();
+}
+function score(e){if(!q)return 0;const s=e.summary.toLowerCase();let n=0;for(const t of q.split(/\s+/))if(t){if(s.includes(t))n+=3;if(e.f.subjects.join(' ').toLowerCase().includes(t))n+=2;if(e.text.includes(t))n+=1}return n}
+function passes(e,skip,skipDate){
+  if(!skipDate){const m=mIdx(e);if(m<lo||m>hi)return false}
+  if(q){const hay=fieldText(e);for(const t of q.split(/\s+/))if(t&&!hay.includes(t))return false}
+  if(view=='bookmarks'&&!bm.has(key(e)))return false;
+  for(const k in sel){if(k==skip||!sel[k].size)continue;if(!e.f[k].some(v=>sel[k].has(v)))return false}
+  return true;
+}
+
+/* ---------- formatting ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const fmtD=d=>d.getUTCDate()+' '+MON[d.getUTCMonth()]+' '+d.getUTCFullYear();
+const fmtT=d=>pad(d.getUTCHours())+':'+pad(d.getUTCMinutes());
+function when(e){
+  if(e.allDay){const days=Math.round(e.dur/864e5);if(days>1){const end=new Date(e.start.getTime()+e.dur-864e5);return WD[e.start.getUTCDay()]+' '+fmtD(e.start)+' – '+WD[end.getUTCDay()]+' '+fmtD(end)+' · all day'}return WD[e.start.getUTCDay()]+' '+fmtD(e.start)+' · all day'}
+  const end=new Date(e.start.getTime()+e.dur);return WD[e.start.getUTCDay()]+' '+fmtD(e.start)+' · '+fmtT(e.start)+(e.dur?'–'+fmtT(end):'')+' ('+e.tz+')';
+}
+const icsStamp=v=>{const p=parseDate({value:v,params:{}});return p?fmtD(p.d)+(p.allDay?'':' '+fmtT(p.d)+' UTC'):''};
+const linkify=s=>esc(s).replace(/https?:\/\/[^\s<]+/g,u=>'<a href="'+u+'" target="_blank" rel="noopener">'+u+'</a>');
+
+let blobUrl=null;
+function showAtt(a){
+  const v=$('#viewer');if(!v||!a)return;v.hidden=false;const t=typeLabel(a);
+  if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=null}
+  if(a.inline){
+    const b64=a.value.replace(/\s/g,'');
+    if(t=='Image'){v.innerHTML='<img alt="'+esc(a.name)+'" src="data:'+esc(a.type||'image/png')+';base64,'+esc(b64)+'">';return}
+    let bytes;try{bytes=Uint8Array.from(atob(b64),c=>c.charCodeAt(0))}catch(err){v.innerHTML='<p>Could not decode this attachment.</p>';return}
+    if(t=='Text'){const pre=document.createElement('pre');pre.textContent=new TextDecoder().decode(bytes);v.replaceChildren(pre);return}
+    if(t=='PDF'){blobUrl=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));v.innerHTML='<iframe title="'+esc(a.name)+'" src="'+blobUrl+'"></iframe>';return}
+    v.innerHTML='<p>'+esc(t)+' · '+bytes.length.toLocaleString()+' bytes. No in-browser preview for this format.</p>';return;
+  }
+  const isDrive=/drive\.google\.com|docs\.google\.com/.test(a.value);
+  v.innerHTML='<p><b>'+esc(a.name)+'</b><br><span class="note">'+esc(t)+(a.type?' · '+esc(a.type):'')+'</span></p><p><a href="'+esc(a.value)+'" target="_blank" rel="noopener">Open linked file</a></p><p class="note">'+(isDrive?'Google Calendar exports only a link to Drive attachments, not the file. Capture the files at accession (e.g. via Google Takeout of Drive) and match them by file ID so this viewer can preview the preserved copy.':'This attachment is a link; the file itself is not in the .ics.')+'</p><p class="note" style="overflow-wrap:anywhere">'+esc(a.value)+'</p>';
+}
+
+
+/* ---------- Blacklight-style rendering ---------- */
+const FL={people:'People',subjects:'Subject',keywords:'Keyword',locations:'Location',attach:'Attachment',kind:'Entry type',vis:'Visibility',cal:'Calendar'};
+const mlabel=m=>MON[m%12]+' '+Math.floor(m/12);
+const ymVal=m=>Math.floor(m/12)+'-'+pad(m%12+1);
+function results(){
+  let r=E.filter(e=>passes(e));
+  if(sort=='relevance'&&q)r=r.map(e=>[score(e),e]).sort((a,b)=>b[0]-a[0]||a[1].start-b[1].start).map(x=>x[1]);
+  else if(sort=='date_desc')r=r.slice().reverse();
+  else if(sort=='attendees')r=r.slice().sort((a,b)=>b.attendees.length-a.attendees.length||a.start-b.start);
+  return r;
+}
+function render(){
+  R=results();
+  $('#bmcount').textContent=bm.size;
+  if(view=='show'&&cur){renderTools();renderShow();return}
+  renderFacets();view=='dash'?renderDash():renderResults();
+}
+function facetCounts(k){const c={};for(const e of E)if(passes(e,k))for(const v of e.f[k])c[v]=(c[v]||0)+1;for(const v of sel[k]||[])c[v]=c[v]||0;return c}
+function facetLi(k,v,n){
+  const on=sel[k]?.has(v);
+  return on?'<li><span class="facet-label selected">'+esc(v)+'<button class="remove-filter" data-f="'+k+'" data-v="'+esc(v)+'" aria-label="Remove '+esc(v)+'">✖</button></span><span class="facet-count selected">'+n+'</span></li>'
+    :'<li><span class="facet-label"><button class="facet-select" data-f="'+k+'" data-v="'+esc(v)+'">'+esc(v)+'</button></span><span class="facet-count">'+n+'</span></li>';
+}
+function renderFacets(){
+  const dateActive=lo>0||hi<months.length-1;
+  let h='<h2>Limit your search</h2>';
+  // date range facet (blacklight_range_limit style)
+  const c=months.map(()=>0);for(const e of E)if(passes(e,null,true))c[mIdx(e)]++;const mx=Math.max(1,...c);
+  h+='<details class="card facet-limit'+(dateActive?' active':'')+'" data-k="date"'+(open.date?' open':'')+'><summary class="card-header">Date</summary><div class="card-body">'+
+    '<div id="hist" role="group" aria-label="Events per month">'+c.map((n,i)=>'<button class="'+(i>=lo&&i<=hi?'in':'')+'" style="height:'+(n?Math.max(4,n/mx*100):2)+'%" data-m="'+i+'" title="'+mlabel(months[i])+': '+n+'" aria-label="'+mlabel(months[i])+', '+n+' events"></button>').join('')+'</div>'+
+    '<div class="dual"><input type="range" id="lo" min="0" max="'+(months.length-1)+'" value="'+lo+'" aria-label="Start month"><input type="range" id="hi" min="0" max="'+(months.length-1)+'" value="'+hi+'" aria-label="End month"></div>'+
+    '<form id="rform" class="range-inputs mt-2"><input type="month" class="form-control form-control-sm" id="rb" value="'+ymVal(months[lo])+'" aria-label="Begin"><span>–</span><input type="month" class="form-control form-control-sm" id="re" value="'+ymVal(months[hi])+'" aria-label="End"><button class="btn btn-secondary btn-sm" style="grid-column:1/-1">Apply</button></form>'+
+    '<p class="facet-count mt-2 mb-0">'+mlabel(months[lo])+' to '+mlabel(months[hi])+'</p></div></details>';
+  for(const[k,label]of FACETS){
+    const cnt=facetCounts(k);const vals=Object.entries(cnt).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+    if(!vals.length&&k!='subjects')continue;
+    const act=sel[k]?.size>0;
+    const top=vals.filter(([v])=>sel[k]?.has(v)).concat(vals.filter(([v])=>!sel[k]?.has(v))).slice(0,Math.max(10,sel[k]?.size||0));
+    const map=k=='subjects'?'<div class="note mt-3">Suggested headings for archivist review; verify at <a href="https://id.loc.gov/authorities/subjects.html" target="_blank" rel="noopener">id.loc.gov</a>.<form id="mapf" class="row g-1 mt-1"><div class="col-6"><input class="form-control form-control-sm" id="mt" placeholder="Term" aria-label="Term" required></div><div class="col-6"><input class="form-control form-control-sm" id="mh" placeholder="LCSH heading" aria-label="LCSH heading" required></div><div class="col-12"><button class="btn btn-outline-secondary btn-sm w-100">Add mapping</button></div></form>'+custom.map((m,i)=>'<div class="mt-1">“'+esc(m.t)+'” → '+esc(m.h)+' <button class="remove-filter" data-rm="'+i+'" aria-label="Remove mapping">✖</button></div>').join('')+'</div>':'';
+    h+='<details class="card facet-limit'+(act?' active':'')+'" data-k="'+k+'"'+(open[k]||act?' open':'')+'><summary class="card-header">'+esc(label)+'</summary><div class="card-body"><ul class="facet-values">'+top.map(([v,n])=>facetLi(k,v,n)).join('')+'</ul>'+(vals.length>10?'<button class="more_facets" data-more="'+k+'">more '+esc(label.split(' ')[0])+' »</button>':'')+map+'</div></details>';
+  }
+  const mob=innerWidth<992;
+  $('#sidebar').innerHTML='<details id="facwrap"'+(!mob||facOpen?' open':'')+'><summary class="btn btn-outline-secondary w-100 mb-2 d-lg-none">Limit your search'+(constraints().length?' ('+constraints().length+' applied)':'')+'</summary>'+h+'</details>';
+}
+let facOpen=false;
+function constraints(){
+  const c=[];
+  if(q)c.push(['Search'+(qf!='all'?' ('+$('#qf').selectedOptions[0].text+')':''),q,'data-q="1"']);
+  for(const k in sel)for(const v of sel[k])c.push([FL[k],v,'data-f="'+k+'" data-v="'+esc(v)+'"']);
+  if(lo>0||hi<months.length-1)c.push(['Date',mlabel(months[lo])+' to '+mlabel(months[hi]),'data-dr="1"']);
+  return c;
+}
+function tabs(){return view=='bookmarks'?'':'<ul class="nav nav-tabs mb-3"><li class="nav-item"><button class="nav-link'+(view=='search'?' active':'')+'" id="tab-results"'+(view=='search'?' aria-current="page"':'')+'>Results</button></li><li class="nav-item"><button class="nav-link'+(view=='dash'?' active':'')+'" id="tab-dash"'+(view=='dash'?' aria-current="page"':'')+'>Dashboard</button></li></ul>'}
+function applied(){const c=constraints();if(!c.length&&view!='bookmarks')return'';return'<div id="appliedParams" class="mb-3"><span class="me-1">You searched for:</span>'+c.map(([nm,v,d])=>'<span class="btn-group constraint" role="group"><span class="btn btn-outline-secondary" style="pointer-events:none"><span class="filter-name">'+esc(nm)+'</span><span class="filter-value">'+esc(v)+'</span></span><button class="btn btn-outline-secondary remove" '+d+' aria-label="Remove constraint '+esc(nm)+': '+esc(v)+'">✖</button></span>').join('')+'<button class="btn btn-primary btn-sm ms-auto" id="startover">Start Over</button></div>'}
+function renderResults(){
+  const c=constraints();const n=R.length,pages=Math.max(1,Math.ceil(n/per));if(page>pages)page=pages;
+  const a=(page-1)*per;const slice=R.slice(a,a+per);
+  let h='';
+  if(view=='bookmarks')h+='<h1 class="h3 mb-3">Bookmarks</h1>';
+  h=tabs()+h+applied();
+  h+='<div class="sort-pagination d-flex flex-wrap gap-2 justify-content-between align-items-center pb-2 mb-1"><span class="page-entries"><strong>'+(n?a+1:0)+'</strong> - <strong>'+Math.min(a+per,n)+'</strong> of <strong>'+n.toLocaleString()+'</strong></span><div class="d-flex flex-wrap gap-2">'+
+    '<label class="visually-hidden" for="sort">Sort by</label><select id="sort" class="form-select form-select-sm w-auto">'+[['relevance','Sort by relevance'],['date_asc','Sort by date (oldest)'],['date_desc','Sort by date (newest)'],['attendees','Sort by attendees']].map(([v,t])=>'<option value="'+v+'"'+(sort==v?' selected':'')+'>'+t+'</option>').join('')+'</select>'+
+    '<label class="visually-hidden" for="per">Per page</label><select id="per" class="form-select form-select-sm w-auto">'+[10,20,50,100].map(p=>'<option value="'+p+'"'+(per==p?' selected':'')+'>'+p+' per page</option>').join('')+'</select>'+
+    '<button class="btn btn-outline-secondary btn-sm" id="copy">Export CSV</button></div></div>';
+  if(!n)h+='<div class="py-4"><h2 class="h5">No results found for your search</h2><ul><li>Use fewer keywords to start, then refine your search using the links on the left.</li><li>Try modifying your search or widening the date range.</li></ul></div>';
+  h+='<div id="documents">'+slice.map((e,i)=>doc(e,a+i+1)).join('')+'</div>';
+  if(pages>1)h+=pager(pages);
+  $('#content').innerHTML=h;
+}
+function doc(e,n){
+  const k=key(e),t=e.hide?'Restricted entry':e.summary;
+  const f=[['Date',esc(when(e))]];
+  if(!e.hide){
+    if(e.location)f.push(['Location',esc(e.location)]);
+    if(e.f.people.length)f.push(['People',e.f.people.slice(0,6).map(esc).join('; ')+(e.f.people.length>6?'; and '+(e.f.people.length-6)+' more':'')]);
+    if(e.f.subjects.length)f.push(['Subject',e.f.subjects.map(esc).join('; ')]);
+    if(e.attach.length)f.push(['Attachments',e.attach.map(x=>esc(x.name)).join('; ')]);
+  }
+  if(e.series)f.push(['Recurrence',esc(humanRule(e.rrule)||'Recurring series')]);
+  if(e.restricted)f.push(['Access',e.hide?'Restricted ('+esc(e.cls.toLowerCase())+'); details withheld':'Restricted ('+esc(e.cls.toLowerCase())+')']);
+  if(e.status=='CANCELLED')f.push(['Status','Cancelled']);
+  return'<article class="document"><header class="d-flex gap-3 justify-content-between align-items-start"><h3 class="index_title"><span class="document-counter">'+n+'.</span><a href="#" data-i="'+e.i+'">'+esc(t)+'</a></h3>'+bmToggle(e)+'</header>'+
+   '<dl class="document-metadata row">'+f.map(([a,b])=>'<dt class="col-md-3">'+a+':</dt><dd class="col-md-9 mb-1">'+b+'</dd>').join('')+'</dl></article>';
+}
+function bmToggle(e){const k=key(e),on=bm.has(k),id='bm-'+e.i;return'<div class="form-check toggle-bookmark"><input class="form-check-input" type="checkbox" id="'+id+'" data-bm="'+e.i+'"'+(on?' checked':'')+'><label class="form-check-label" for="'+id+'">'+(on?'In Bookmarks':'Bookmark')+'</label></div>'}
+function pager(pages){
+  const items=[];const add=(p,l,dis,act)=>items.push('<li class="page-item'+(dis?' disabled':'')+(act?' active':'')+'"><button class="page-link" '+(dis?'disabled':'data-p="'+p+'"')+(act?' aria-current="page"':'')+'>'+l+'</button></li>');
+  add(page-1,'« Previous',page==1);
+  const set=new Set([1,2,pages-1,pages,page-1,page,page+1].filter(p=>p>=1&&p<=pages));let last=0;
+  for(const p of[...set].sort((a,b)=>a-b)){if(p-last>1)items.push('<li class="page-item disabled"><span class="page-link">…</span></li>');add(p,p,false,p==page);last=p}
+  add(page+1,'Next »',page==pages);
+  return'<nav aria-label="Pagination" class="mt-3"><ul class="pagination flex-wrap">'+items.join('')+'</ul></nav>';
+}
+function renderTools(){
+  const e=cur;
+  $('#sidebar').innerHTML='<div class="card"><div class="card-header fw-semibold">Tools</div><ul class="list-group list-group-flush">'+
+   '<li class="list-group-item">'+bmToggle(e)+'</li>'+
+   (e.hide?'':'<li class="list-group-item"><button class="btn btn-link p-0" id="cite">Cite</button></li><li class="list-group-item"><button class="btn btn-link p-0" id="json">Copy record as JSON</button></li><li class="list-group-item"><a href="#source" id="srclink">View iCalendar source</a></li>')+
+   '</ul></div><p class="note mt-2" id="toolmsg"></p>';
+}
+function renderShow(){
+  const e=cur,i=R.indexOf(e);
+  let h='<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center pb-2 mb-3 border-bottom"><div class="d-flex gap-2"><button class="btn btn-outline-secondary btn-sm" id="back">« Back to Search</button><button class="btn btn-primary btn-sm" id="startover">Start Over</button></div>'+
+   (i>=0?'<div class="d-flex gap-2 align-items-center"><button class="btn btn-link btn-sm" id="prev"'+(i==0?' disabled':'')+'>« Previous</button><span><strong>'+(i+1)+'</strong> of <strong>'+R.length.toLocaleString()+'</strong></span><button class="btn btn-link btn-sm" id="next"'+(i==R.length-1?' disabled':'')+'>Next »</button></div>':'')+'</div>';
+  if(e.hide){
+    h+='<h1 class="h2">Restricted entry</h1><dl class="row"><dt class="col-md-3 text-md-end">Date:</dt><dd class="col-md-9">'+esc(when(e))+'</dd><dt class="col-md-3 text-md-end">Access:</dt><dd class="col-md-9">Marked '+esc(e.cls.toLowerCase())+' in the source calendar. Title, description, attendees and attachments are withheld.</dd></dl>';
+    $('#content').innerHTML=h;return;
+  }
+  const rows=[['Date',esc(when(e))],['Location',esc(e.location)],['Organizer',e.organizer?esc(e.organizer.name)+(e.organizer.email!=e.organizer.name?' ('+esc(e.organizer.email)+')':''):''],['Video call',e.conf?linkify(e.conf):''],
+   ['Subject',e.f.subjects.map(s=>'<a href="'+lcshUrl(s)+'" target="_blank" rel="noopener">'+esc(s)+'</a>').join('<br>')],['Keywords',e.f.keywords.slice(0,20).map(k=>'<button class="facet-select" data-f="keywords" data-v="'+esc(k)+'">'+esc(k)+'</button>').join(', ')],
+   ['Recurrence',esc(humanRule(e.rrule))+(e.moved?' (this instance rescheduled)':'')],['Status',esc(e.status.toLowerCase())],['Visibility',esc(e.cls.toLowerCase())],['Calendar',esc(e.cal)],['Created',esc(icsStamp(e.created))],['Last modified',esc(icsStamp(e.modified))],['Identifier','<code>'+esc(e.uid)+'</code>']].filter(r=>r[1]);
+  h+=(e.restricted?'<span class="badge text-bg-danger mb-2">Restricted</span>':'')+'<h1 class="h2">'+esc(e.summary)+'</h1>'+
+   '<dl class="row document-metadata mt-3">'+rows.map(([a,b])=>'<dt class="col-md-3">'+a+':</dt><dd class="col-md-9 mb-1">'+b+'</dd>').join('')+'</dl>';
+  if(e.desc)h+='<h2 class="h5 mt-4">Description</h2><div class="desc">'+linkify(e.desc)+'</div>';
+  h+='<h2 class="h5 mt-4">Attendees ('+e.attendees.length+')</h2>'+(e.attendees.length?'<div class="table-responsive"><table class="table table-sm att-table"><thead><tr><th>Name</th><th>Email</th><th>Response</th></tr></thead><tbody>'+e.attendees.map(a=>'<tr><td><button class="facet-select" data-f="people" data-v="'+esc(a.name)+'">'+esc(a.name)+'</button>'+(a.type!='INDIVIDUAL'?' <span class="note">('+esc(a.type.toLowerCase())+')</span>':'')+'</td><td class="text-break">'+esc(a.email)+'</td><td>'+(a.status?'<span class="badge '+(a.status=='accepted'?'text-bg-success':a.status=='declined'?'text-bg-danger':'text-bg-secondary')+'">'+esc(a.status.replace('needs-action','no reply'))+'</span>':'')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="note">No attendees recorded.</p>');
+  h+='<h2 class="h5 mt-4">Attachments ('+e.attach.length+')</h2>'+(e.attach.length?'<div class="list-group mb-2">'+e.attach.map((a,j)=>'<button class="list-group-item list-group-item-action d-flex justify-content-between gap-2'+(curAtt==j?' active':'')+'" data-a="'+j+'"><span class="text-break">'+esc(a.name)+'</span><span class="'+(curAtt==j?'':'text-body-secondary ')+'small text-nowrap">'+typeLabel(a)+(a.inline?' · embedded':' · linked')+'</span></button>').join('')+'</div><div id="viewer" class="card card-body bg-body-tertiary"'+(curAtt==null?' hidden':'')+'></div>':'<p class="note">No attachments.</p>');
+  h+='<h2 class="h5 mt-4" id="source">iCalendar source</h2><details><summary>Show original VEVENT'+(e.series?' (series master)':'')+'</summary><pre class="raw mt-2">'+esc(e.raw)+'</pre></details>';
+  $('#content').innerHTML=h;
+  if(curAtt!=null)showAtt(e.attach[curAtt]);
+}
+function openModal(k){
+  modalK=k;$('#mtitle').textContent=FACETS.find(f=>f[0]==k)[1];$('#mfilter').value='';drawModal();
+  try{$('#modal').showModal()}catch(err){$('#modal').setAttribute('open','')}
+}
+function drawModal(){
+  const cnt=facetCounts(modalK),f=$('#mfilter').value.toLowerCase();
+  let vals=Object.entries(cnt).filter(([v])=>v.toLowerCase().includes(f));
+  vals.sort(modalSort=='alpha'?(a,b)=>a[0].localeCompare(b[0]):(a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+  document.querySelectorAll('[data-ms]').forEach(b=>b.classList.toggle('active',b.dataset.ms==modalSort));
+  $('#mlist').innerHTML=vals.map(([v,n])=>facetLi(modalK,v,n)).join('')||'<li class="note">No values.</li>';
+}
+const go=(v)=>{view=v;scrollTo(0,0);render()};
+
+/* ---------- events ---------- */
+function toggle(k,v){sel[k]=sel[k]||new Set();sel[k].has(v)?sel[k].delete(v):sel[k].add(v);page=1;if(view=='show')view='search';render();if($('#modal').open)drawModal()}
+function setRange(a,b){if(a>b)[a,b]=[b,a];lo=Math.max(0,a);hi=Math.min(months.length-1,b);page=1;render()}
+function startOver(){sel={};q='';$('#q').value='';qf='all';$('#qf').value='all';lo=0;hi=months.length-1;page=1;sort='relevance';cur=null;go('search')}
+document.addEventListener('click',ev=>{
+  const t=ev.target.closest('button,a,[data-m],[data-mm]');if(!t)return;
+  if(t.dataset.f){ev.preventDefault();toggle(t.dataset.f,t.dataset.v);return}
+  if(t.dataset.q){q='';$('#q').value='';page=1;render();return}
+  if(t.dataset.dr){setRange(0,months.length-1);return}
+  if(t.dataset.more){openModal(t.dataset.more);return}
+  if(t.dataset.ms){modalSort=t.dataset.ms;drawModal();return}
+  if(t.dataset.rm!=null){custom.splice(+t.dataset.rm,1);store.set('cav-map',custom);rebuild();return}
+  if(t.dataset.mm!=null){const m=+t.dataset.mm;setRange(m,m);return}
+  if(t.dataset.m!=null){const m=+t.dataset.m;lo==m&&hi==m?setRange(0,months.length-1):setRange(m,m);return}
+  if(t.dataset.i!=null){ev.preventDefault();if(view!='show')prevView=view;cur=E[+t.dataset.i];curAtt=null;go('show');return}
+  if(t.dataset.p){page=+t.dataset.p;scrollTo(0,0);render();return}
+  if(t.dataset.a!=null){curAtt=+t.dataset.a;renderShow();return}
+  switch(t.id){
+    case'mclose':$('#modal').close?.();$('#modal').removeAttribute('open');return;
+    case'home':ev.preventDefault();startOver();return;
+    case'startover':startOver();return;
+    case'back':cur=null;go(prevView);return;
+    case'tab-results':go('search');return;
+    case'tab-dash':case'nav-dash':go('dash');return;
+    case'prev':case'next':{const i=R.indexOf(cur)+(t.id=='next'?1:-1);if(R[i]){cur=R[i];curAtt=null;scrollTo(0,0);render()}return}
+    case'nav-bm':cur=null;page=1;go('bookmarks');return;
+    case'srclink':ev.preventDefault();$('#source')?.scrollIntoView();document.querySelector('#source + details')?.setAttribute('open','');return;
+    case'cite':copy(citation(cur),'Citation copied.');return;
+    case'json':{const e=cur;copy(JSON.stringify({uid:e.uid,start:e.start.toISOString().slice(0,16),timeZone:e.tz,allDay:e.allDay,summary:e.summary,location:e.location,organizer:e.organizer,attendees:e.attendees,subjects:e.f.subjects,attachments:e.attach.map(a=>({name:a.name,type:a.type,linked:!a.inline,url:a.inline?null:a.value})),description:e.desc,visibility:e.cls},null,2),'Record copied as JSON.');return}
+    case'copy':exportCSV(t);return;
+  }
+});
+async function copy(text,msg){const m=$('#toolmsg');try{await navigator.clipboard.writeText(text);if(m)m.textContent=msg}catch(err){if(m)m.textContent='Copy was blocked by the browser.'}}
+function citation(e){const name=cals.find(c=>c.name==e.cal)?.name||e.cal;return'"'+e.summary+'," calendar entry, '+fmtD(e.start)+(e.allDay?'':', '+fmtT(e.start)+' '+e.tz)+'. '+name+' calendar. Event identifier '+e.uid+'.'}
+async function exportCSV(b){
+  const c=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=[['start','all_day','duration_min','summary','location','organizer','attendees','subjects_lcsh','attachments','visibility','uid'].join(',')].concat(R.map(e=>e.hide?[e.start.toISOString().slice(0,16),e.allDay,'','Restricted entry','','','','','',e.cls,''].map(c).join(','):[e.start.toISOString().slice(0,16),e.allDay,Math.round(e.dur/6e4),e.summary,e.location,e.organizer?.email,e.attendees.map(a=>a.email).join('; '),e.f.subjects.join('; '),e.attach.map(a=>a.name).join('; '),e.cls,e.uid].map(c).join(',')));
+  try{await navigator.clipboard.writeText(rows.join('\n'));b.textContent='Copied '+R.length+' rows'}catch(err){b.textContent='Copy blocked'}setTimeout(()=>{if(b.isConnected)b.textContent='Export CSV'},2200);
+}
+document.addEventListener('change',ev=>{
+  const t=ev.target;
+  if(t.dataset.bm!=null){const e=E[+t.dataset.bm],k=key(e);t.checked?bm.add(k):bm.delete(k);store.set('cav-bm',[...bm]);t.nextElementSibling.textContent=t.checked?'In Bookmarks':'Bookmark';$('#bmcount').textContent=bm.size;if(view=='bookmarks')render();return}
+  if(t.id=='sort'){sort=t.value;page=1;render();return}
+  if(t.id=='per'){per=+t.value;store.set('cav-per',per);page=1;render();return}
+  if(t.id=='lo'||t.id=='hi'){setRange(+$('#lo').value,+$('#hi').value);return}
+  if(t.id=='mask'){rebuild();return}
+});
+document.addEventListener('input',ev=>{
+  const t=ev.target;
+  if(t.id=='lo'||t.id=='hi'){const a=+$('#lo').value,b=+$('#hi').value;document.querySelectorAll('#hist button').forEach((x,i)=>x.classList.toggle('in',i>=Math.min(a,b)&&i<=Math.max(a,b)))}
+  if(t.id=='mfilter')drawModal();
+});
+document.addEventListener('toggle',ev=>{if(ev.target.id=='facwrap'&&innerWidth<992)facOpen=ev.target.open;const k=ev.target.dataset?.k;if(k){open[k]=ev.target.open?1:0;store.set('cav-open2',open)}},true);
+document.addEventListener('submit',ev=>{
+  ev.preventDefault();const f=ev.target;
+  if(f.id=='sform'){q=$('#q').value.trim().toLowerCase();qf=$('#qf').value;page=1;sort=q?'relevance':sort;if(view=='show')view='search';cur=null;render();return}
+  if(f.id=='rform'){const v=x=>{const[y,m]=x.split('-').map(Number);return y*12+m-1-months[0]};const a=$('#rb').value,b=$('#re').value;if(a&&b)setRange(v(a),v(b));return}
+  if(f.id=='mapf'){const t=$('#mt').value.trim(),h=$('#mh').value.trim();if(t&&h){custom.push({t,h});store.set('cav-map',custom);rebuild()}}
+});
+document.addEventListener('keydown',ev=>{if(view!='show'||ev.target.matches('input,select,textarea'))return;if(ev.key=='ArrowRight')$('#next')?.click();if(ev.key=='ArrowLeft')$('#prev')?.click()});
+
+/* ---------- loading ---------- */
+function rebuild(){const keep=cur?key(cur):null;const r=[lo,hi];build();cur=keep?E.find(e=>key(e)==keep)||null:null;if(!cur&&view=='show')view='search';render()}
+function load(list,label){
+  cals=list.map(t=>parseICS(t)).filter(c=>c.events.length);
+  sel={};q='';$('#q').value='';cur=null;curAtt=null;page=1;view='search';build();render();
+  const names=[...new Set(cals.map(c=>c.name).filter(Boolean))];
+  $('#home').textContent=(names.length==1?names[0]:names.length?names.length+' calendars':'Calendar')+' · Calendar Archive';
+  $('#samplenote').hidden=label!='sample data';
+}
+async function readFiles(files){
+  const texts=[];
+  for(const f of files){
+    if(/\.zip$/i.test(f.name)){
+      if(!window.JSZip){$('#content').insertAdjacentHTML('afterbegin','<div class="alert alert-warning">Zip support did not load; unzip and open the .ics files instead.</div>');return}
+      const z=await JSZip.loadAsync(f);for(const n of Object.keys(z.files))if(/\.ics$/i.test(n))texts.push(await z.files[n].async('string'));
+    }else texts.push(await f.text());
+  }
+  load(texts,files.length==1?files[0].name:files.length+' files');
+}
+$('#file').addEventListener('change',ev=>{if(ev.target.files.length)readFiles([...ev.target.files]);ev.target.value=''});
+let dc=0;
+addEventListener('dragenter',ev=>{ev.preventDefault();dc++;$('#drop').classList.add('on')});
+addEventListener('dragleave',()=>{if(--dc<=0){dc=0;$('#drop').classList.remove('on')}});
+addEventListener('dragover',ev=>ev.preventDefault());
+addEventListener('drop',ev=>{ev.preventDefault();dc=0;$('#drop').classList.remove('on');if(ev.dataTransfer.files.length)readFiles([...ev.dataTransfer.files])});
+
+/* ---------- dashboard ---------- */
+const BLUE='light-dark(#257de0,#338ced)',ORANGE='light-dark(#f47230,#e76624)',AQUA='light-dark(#00b894,#00a888)',GRAY='light-dark(#b4b4b4,#5a5a5a)';
+const heat=(n,mx)=>n?'color-mix(in srgb, '+BLUE+' '+Math.round(18+n/mx*82)+'%, var(--bs-body-bg))':'var(--bs-secondary-bg)';
+function hbar(title,entries,fk,note){
+  const top=entries.slice(0,10),mx=Math.max(1,...top.map(x=>x[1]));
+  return'<div class="col-md-6"><div class="card h-100"><div class="card-body"><h3 class="h6">'+esc(title)+'</h3>'+(top.length?'<div class="hbars">'+top.map(([v,n])=>'<div class="hb"><span class="hl">'+(fk?'<button class="facet-select" data-f="'+fk+'" data-v="'+esc(v)+'" title="Limit to '+esc(v)+'">'+esc(v)+'</button>':esc(v))+'</span><span class="ht"><span class="hf" style="width:'+(n/mx*100)+'%" data-tip="'+esc(v)+': '+n+' events"></span></span><span class="hn">'+n+'</span></div>').join('')+'</div>':'<p class="note mb-0">No values in the current results.</p>')+(note?'<p class="note mt-2 mb-0">'+note+'</p>':'')+'</div></div></div>';
+}
+function tally(D,k){const c={};for(const e of D)for(const v of e.f[k])c[v]=(c[v]||0)+1;return Object.entries(c).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))}
+function renderDash(){
+  const D=R;let h=tabs()+applied();
+  if(!D.length){$('#content').innerHTML=h+'<p class="py-4">No events match. Remove a filter to see the dashboard.</p>';return}
+  const vis=D.filter(e=>!e.hide);
+  const ppl=new Set(vis.flatMap(e=>e.f.people)),series=new Set(D.filter(e=>e.series).map(e=>e.uid));
+  const hrs=D.filter(e=>!e.allDay).reduce((s,e)=>s+e.dur,0)/36e5;
+  const withAtt=vis.filter(e=>e.attach.length).length,restricted=D.filter(e=>e.restricted).length,video=vis.filter(e=>e.conf).length;
+  // monthly counts within range
+  const mc=[];for(let i=lo;i<=hi;i++)mc.push([months[i],0]);for(const e of D){const j=mIdx(e)-lo;if(mc[j])mc[j][1]++}
+  const peak=mc.reduce((a,b)=>b[1]>a[1]?b:a,mc[0]);
+  h+='<h2 class="h4 mb-1">'+D.length.toLocaleString()+' events, busiest in '+mlabel(peak[0])+' ('+peak[1]+')</h2><p class="note mb-3">'+fmtD(D.reduce((a,b)=>b.start<a.start?b:a).start)+' to '+fmtD(D.reduce((a,b)=>b.start>a.start?b:a).start)+'. Every chart reflects the current search and filters; click a label to limit to it.</p>';
+  const kpi=[['Events',D.length],['People',ppl.size],['Hours scheduled',Math.round(hrs).toLocaleString()],['Recurring series',series.size],['With attachments',withAtt],['Video calls',video],['All-day',D.filter(e=>e.allDay).length],['Restricted',restricted]];
+  h+='<div class="row row-cols-2 row-cols-md-4 g-2 mb-3">'+kpi.map(([l,v])=>'<div class="col"><div class="card h-100"><div class="card-body py-2"><div class="kpi">'+(typeof v=='number'?v.toLocaleString():v)+'</div><div class="note">'+l+'</div></div></div></div>').join('')+'</div>';
+  // month column chart
+  const mx=Math.max(1,...mc.map(x=>x[1]));const N=mc.length;
+  h+='<div class="card mb-3"><div class="card-body"><h3 class="h6">Events per month</h3><div class="colwrap"><span class="ymax">'+mx+'</span><div class="cols">'+mc.map(([m,n])=>'<span class="col1" style="height:'+(n?Math.max(2,n/mx*100):0)+'%" data-tip="'+mlabel(m)+': '+n+' events" data-mm="'+(m-months[0])+'"></span>').join('')+'</div></div>'+
+    '<div class="xt">'+mc.map(([m],i)=>m%12==0||i==0?'<span style="left:'+(i/N*100)+'%">'+Math.floor(m/12)+'</span>':'').join('')+'</div>'+
+    '<details class="mt-2"><summary class="note">Show as table</summary><div class="table-responsive" style="max-height:260px"><table class="table table-sm mb-0"><thead><tr><th>Month</th><th class="text-end">Events</th></tr></thead><tbody>'+mc.map(([m,n])=>'<tr><td>'+mlabel(m)+'</td><td class="text-end">'+n+'</td></tr>').join('')+'</tbody></table></div></details></div></div>';
+  // year x month heatmap
+  const ys=[...new Set(D.map(e=>e.start.getUTCFullYear()))].sort();const ym={};for(const e of D){const k=e.start.getUTCFullYear()+'-'+e.start.getUTCMonth();ym[k]=(ym[k]||0)+1}
+  const ymx=Math.max(1,...Object.values(ym));
+  const grid=(rows,cols,get,mxv,rl,cl,tip)=>'<div class="table-responsive"><table class="heat"><thead><tr><th></th>'+cols.map(c=>'<th>'+cl(c)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr><th>'+rl(r)+'</th>'+cols.map(c=>{const n=get(r,c);return'<td style="background:'+heat(n,mxv)+';color:'+(n/mxv>.55?'#fff':'inherit')+'" data-tip="'+tip(r,c,n)+'">'+(n||'')+'</td>'}).join('')+'</tr>').join('')+'</tbody></table></div>';
+  h+='<div class="row g-3 mb-3"><div class="col-xl-6"><div class="card h-100"><div class="card-body"><h3 class="h6">Year by month</h3>'+grid(ys,[...Array(12).keys()],(y,m)=>ym[y+'-'+m]||0,ymx,y=>y,m=>MON[m].slice(0,1),(y,m,n)=>MON[m]+' '+y+': '+n+' events')+'</div></div></div>';
+  const timed=D.filter(e=>!e.allDay),wh={};let h0=23,h1=0;for(const e of timed){const d=(e.start.getUTCDay()+6)%7,hr=e.start.getUTCHours();wh[d+'-'+hr]=(wh[d+'-'+hr]||0)+1;h0=Math.min(h0,hr);h1=Math.max(h1,hr)}
+  const hrsA=timed.length?Array.from({length:h1-h0+1},(_,i)=>h0+i):[];const wmx=Math.max(1,...Object.values(wh));const DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  h+='<div class="col-xl-6"><div class="card h-100"><div class="card-body"><h3 class="h6">Start time by weekday</h3>'+(timed.length?grid([0,1,2,3,4,5,6],hrsA,(d,hr)=>wh[d+'-'+hr]||0,wmx,d=>DN[d],hr=>hr,(d,hr,n)=>DN[d]+' '+pad(hr)+':00: '+n+' events'):'<p class="note">No timed events.</p>')+'<p class="note mt-2 mb-0">Hours in each event\'s own time zone; all-day events left out.</p></div></div></div></div>';
+  // bars
+  const sizes=[['1',0],['2',0],['3–5',0],['6–10',0],['11+',0]];for(const e of vis){const n=e.attendees.filter(a=>a.type=='INDIVIDUAL').length||1;sizes[n<=1?0:n==2?1:n<=5?2:n<=10?3:4][1]++}
+  const rs={accepted:0,tentative:0,declined:0,'no reply':0};for(const e of vis)for(const a of e.attendees){if(a.type!='INDIVIDUAL'||(e.organizer&&a.email==e.organizer.email))continue;const s=a.status=='accepted'?'accepted':a.status=='tentative'?'tentative':a.status=='declined'?'declined':'no reply';rs[s]++}
+  const rt=Object.values(rs).reduce((a,b)=>a+b,0)||1,rc={accepted:BLUE,tentative:ORANGE,declined:AQUA,'no reply':GRAY};
+  h+='<div class="row g-3">'+hbar('Top people',tally(vis,'people'),'people')+hbar('Top subjects (LCSH)',tally(vis,'subjects'),'subjects','Suggested headings, pending archivist review.')+hbar('Top locations',tally(vis,'locations'),'locations')+hbar('Attachment types',tally(vis,'attach').filter(x=>x[0]!='No attachments'),'attach')+
+   '<div class="col-md-6"><div class="card h-100"><div class="card-body"><h3 class="h6">Responses from invited guests</h3><div class="stack">'+Object.entries(rs).filter(x=>x[1]).map(([k,n])=>'<span style="width:'+(n/rt*100)+'%;background:'+rc[k]+'" data-tip="'+k+': '+n+' ('+Math.round(n/rt*100)+'%)"></span>').join('')+'</div><ul class="legend">'+Object.entries(rs).map(([k,n])=>'<li><span class="sw" style="background:'+rc[k]+'"></span>'+k+' <span class="note">'+n+' · '+Math.round(n/rt*100)+'%</span></li>').join('')+'</ul><p class="note mb-0">Guest responses as of the export date; the organizer is left out.</p></div></div></div>'+
+   hbar('Meeting size (people per event)',sizes,null).replace('<div class="hbars">','<div class="hbars sized">')+'</div>';
+  $('#content').innerHTML=h;
+}
+
+{const tip=$('#tip');
+document.addEventListener('pointerover',ev=>{const t=ev.target.closest?.('[data-tip]');if(!t){tip.style.display='none';return}tip.textContent=t.dataset.tip;tip.style.display='block'});
+document.addEventListener('pointermove',ev=>{if(tip.style.display!='block')return;const w=tip.offsetWidth;tip.style.left=Math.min(innerWidth-w-8,ev.clientX+12)+'px';tip.style.top=(ev.clientY-36)+'px'});
+document.addEventListener('pointerleave',()=>tip.style.display='none');}
+/* ---------- sample calendar (fictional) ---------- */
+function sample(){
+  const D='@northfield.example';
+  const P={ml:['Mara Lindqvist','mlindqvist'+D],jp:['Jonah Park','jpark'+D],pr:['Priya Raman','praman'+D],tr:['Tomás Reyes','treyes'+D],aw:['Alice Wen','awen@waterboard.example'],gh:['Grace Holloway','gholloway'+D],so:['Sam Okoye','sokoye'+D],hb:['Hal Brenner','hbrenner'+D],lf:['Lucia Ferraro','lferraro@riverdaily.example'],ek:['Elif Kaya','ekaya'+D],dn:['Dev Nair','dnair'+D]};
+  const L=['BEGIN:VCALENDAR','PRODID:-//Google Inc//Google Calendar 70.9054//EN','VERSION:2.0','CALSCALE:GREGORIAN','X-WR-CALNAME:Mara Lindqvist','X-WR-TIMEZONE:America/Chicago'];
+  const tx=s=>s.replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');
+  const b64=s=>btoa(unescape(encodeURIComponent(s)));
+  const ts=d=>d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+'T'+pad(d.getUTCHours())+pad(d.getUTCMinutes())+'00';
+  const pd=s=>new Date(Date.UTC(+s.slice(0,4),s.slice(4,6)-1,+s.slice(6,8),+(s.slice(9,11)||0),+(s.slice(11,13)||0)));
+  const MEET='-::~:~::~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~::~:~::-';
+  const PS=['ACCEPTED','ACCEPTED','ACCEPTED','TENTATIVE','ACCEPTED','DECLINED','NEEDS-ACTION'];
+  let n=0;
+  const ev=o=>{
+    n++;L.push('BEGIN:VEVENT');
+    if(o.day){const s=pd(o.d);const e=new Date(s.getTime()+(o.days||1)*864e5);L.push('DTSTART;VALUE=DATE:'+o.d.slice(0,8),'DTEND;VALUE=DATE:'+ts(e).slice(0,8))}
+    else{const s=pd(o.d);L.push('DTSTART;TZID=America/Chicago:'+ts(s),'DTEND;TZID=America/Chicago:'+ts(new Date(s.getTime()+(o.m||60)*6e4)))}
+    if(o.r)L.push('RRULE:'+o.r);
+    if(o.x)L.push('EXDATE;TZID=America/Chicago:'+o.x.join(','));
+    if(o.rid)L.push('RECURRENCE-ID;TZID=America/Chicago:'+o.rid);
+    L.push('DTSTAMP:20220110T150000Z');
+    const org=P[o.o||'ml'];L.push('ORGANIZER;CN='+org[0]+':mailto:'+org[1]);
+    L.push('UID:'+(o.uid||'nf'+n+'x'+o.d.slice(0,8))+'@google.com');
+    const ppl=o.p?['ml',...o.p.filter(k=>k!='ml')]:[];
+    ppl.forEach((k,i)=>L.push('ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT='+(k==(o.o||'ml')||k=='ml'?'ACCEPTED':PS[(n*3+i)%PS.length])+';CN='+P[k][0]+';X-NUM-GUESTS=0:mailto:'+P[k][1]));
+    if(o.room)L.push('ATTENDEE;CUTYPE=RESOURCE;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;CN='+o.room+':mailto:c_'+n+'@resource.calendar.google.com');
+    if(o.meet){const code=['qwe','rty','uio','pas','dfg'][n%5]+'-'+['hjkl','zxcv','bnmq','wert','yuio'][n%5]+'-'+['asd','fgh','jkl','zxc'][n%4];o.t=(o.t||'')+'\n\n'+MEET+'\nJoin with Google Meet: https://meet.google.com/'+code+'\n\nLearn more about Meet at: https://support.google.com/a/users/answer/9282720\n\nPlease do not edit this section.\n'+MEET;L.push('X-GOOGLE-CONFERENCE:https://meet.google.com/'+code)}
+    for(const a of o.a||[]){
+      if(a.data)L.push('ATTACH;FMTTYPE='+a.type+';ENCODING=BASE64;VALUE=BINARY;FILENAME='+a.n+':'+b64(a.data));
+      else L.push('ATTACH;FILENAME='+a.n+';FMTTYPE='+a.type+':https://drive.google.com/open?id=SAMPLE-'+a.n.replace(/\W+/g,'-'));
+    }
+    const created=pd(o.d);created.setUTCDate(created.getUTCDate()-12);
+    L.push('CREATED:'+ts(created).slice(0,15)+'Z','LAST-MODIFIED:'+ts(created).slice(0,15)+'Z');
+    L.push('CLASS:'+(o.c||'PUBLIC'),'DESCRIPTION:'+tx(o.t||''),'LOCATION:'+tx(o.l||''),'SEQUENCE:0','STATUS:'+(o.st||'CONFIRMED'),'SUMMARY:'+tx(o.s),'TRANSP:OPAQUE');
+    if(o.alarm)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:This is an event reminder','TRIGGER:-P0DT0H30M0S','END:VALARM');
+    L.push('END:VEVENT');
+  };
+  const doc=(n)=>({n,type:'application/vnd.google-apps.document'}),sheet=n=>({n,type:'application/vnd.google-apps.spreadsheet'}),slides=n=>({n,type:'application/vnd.google-apps.presentation'}),pdf=n=>({n,type:'application/pdf'});
+  const map='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240"><rect width="400" height="240" fill="#f4f1e8"/><path d="M10 40 C90 60 120 140 190 130 S300 60 390 210" fill="none" stroke="#2e6f8e" stroke-width="10" stroke-linecap="round"/>'+[[40,48],[110,90],[175,130],[240,112],[310,110],[370,185]].map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="8" fill="#e3120b"/><text x="'+(x+10)+'" y="'+(y-10)+'" font-family="sans-serif" font-size="14" fill="#121212">PR-'+(i+1)+'</text>').join('')+'<text x="14" y="228" font-family="sans-serif" font-size="13" fill="#555">Prairie River sampling sites (sketch, not to scale)</text></svg>';
+  // recurring series
+  ev({d:'20180904T1000',m:60,s:'Nitrate lab group meeting',t:'Weekly lab meeting. Round-robin updates on sampling, sensor data and manuscripts.',p:['jp','so','dn'],l:'Hollis Hall 214, Northfield University',room:'Hollis-214 (12)',r:'FREQ=WEEKLY;UNTIL=20200311T045959Z;BYDAY=TU',x:['20181225T100000','20190101T100000','20191224T100000','20191231T100000'],uid:'labmtg'});
+  ev({d:'20190116T1100',m:60,s:'Nitrate lab group meeting (moved to Wednesday)',t:'Moved because of the dissertation proposal defense on Tuesday.',p:['jp','so','dn'],l:'Hollis Hall 214, Northfield University',rid:'20190115T100000',uid:'labmtg'});
+  ev({d:'20181002T1300',m:45,s:'Water Board quarterly check-in',t:'Quarterly call with the program officer on grant progress and the budget.',p:['aw','pr'],r:'FREQ=MONTHLY;INTERVAL=3;COUNT=13',meet:1});
+  ev({d:'20190829T1400',m:90,s:'Office hours: Hydrology 340',t:'Drop-in office hours for students.',l:'Hollis Hall 230',r:'FREQ=WEEKLY;COUNT=15;BYDAY=TH'});
+  ev({d:'20200825T1100',m:60,s:'Lab group meeting (virtual)',t:'Weekly lab meeting, held online while campus is closed.',p:['jp','so','dn'],r:'FREQ=WEEKLY;UNTIL=20210525T050000Z;BYDAY=TU',meet:1,uid:'labmtg2'});
+  // single events
+  const S=[
+   {d:'20180821T1000',m:90,s:'Grant kickoff: Prairie River nitrate monitoring',t:'Kickoff for the state-funded nitrate monitoring grant. Review sampling sites, budget, and the data management plan.\nAction items: confirm site access with landowners; order conductivity meters.',p:['pr','jp','aw'],l:'Hollis Hall 214, Northfield University',a:[doc('Data management plan'),sheet('Year 1 budget')]},
+   {d:'20180905T1400',m:90,s:'Fieldwork planning: sampling sites and landowner access',t:'Plan sampling at sites PR-1 through PR-6. Two sites are on private farm land; need written access agreements.',p:['jp','so'],l:'Hollis Hall 214',a:[{n:'PR site map.svg',type:'image/svg+xml',data:map}]},
+   {d:'20180917',day:1,days:3,s:'Fieldwork: Prairie River upper reach',t:'Water quality sampling at sites PR-1 to PR-6. Bring conductivity meters, cooler and chain-of-custody forms.',p:['jp','so'],l:'Prairie River Field Station, Millbrook',a:[pdf('Chain of custody form.pdf')]},
+   {d:'20181011T1300',m:120,s:'Hiring committee: postdoctoral fellow interviews',t:'Search committee interviews for the postdoctoral position. Candidate files in shared folder.',p:['tr','pr'],l:'Dean’s conference room',c:'CONFIDENTIAL'},
+   {d:'20181102T0900',m:90,s:'Department faculty meeting',t:'Agenda: enrollment, curriculum review, lab space.',p:['tr','pr','hb','ek'],o:'tr',l:'Hollis Hall 101'},
+   {d:'20181129',day:1,days:3,s:'Midwest Hydrology Conference',t:'Presenting poster on early nitrate results. Poster session Friday afternoon.',l:'Chicago, IL',a:[pdf('Poster - nitrate flux 2018.pdf')]},
+   {d:'20190115T1500',m:120,s:'Dissertation proposal defense: Jonah Park',t:'Proposal: Seasonal nitrate export from agricultural watersheds. Committee: Lindqvist (chair), Raman, Kaya.',p:['jp','pr','ek'],l:'Hollis Hall 310',a:[pdf('Park proposal final.pdf')]},
+   {d:'20190214T1000',m:45,s:'Interview with River Daily reporter about nitrate levels',t:'Press interview about spring runoff and the county drinking water advisory. Coordinate statement with university communications first.',p:['lf'],l:'Phone'},
+   {d:'20190308T1100',m:60,s:'Budget review with program officer',t:'Reallocate equipment funds to graduate student support; discuss no-cost extension.',p:['aw','pr'],meet:1,a:[sheet('Budget reallocation v3')]},
+   {d:'20190410T1830',m:90,s:'Community meeting: drinking water quality',t:'Public meeting with residents, farmers and county extension staff about nitrate in private wells. Bring handouts and the site map.',p:['so','jp'],l:'Millbrook Public Library, 12 Main St, Millbrook',a:[pdf('Handout - nitrate in private wells.pdf')]},
+   {d:'20190520',day:1,days:4,s:'Fieldwork: spring runoff sampling',t:'Storm-event sampling after spring fertilizer application. Autosamplers at PR-2 and PR-5.',p:['jp','so','dn'],l:'Prairie River Field Station, Millbrook'},
+   {d:'20190612T1000',m:180,s:'Manuscript writing session: nitrate flux paper',t:'Writing retreat for the nitrate flux manuscript. Target journal: Water Resources Research.',p:['pr','so'],l:'Library group study room 4',a:[doc('Nitrate flux manuscript draft')]},
+   {d:'20190725T1300',m:240,s:'Summer undergraduate research symposium',t:'Two of our undergraduate research students present posters.',p:['ek','dn'],l:'Student Union ballroom'},
+   {d:'20190826T1400',m:60,s:'Curriculum committee: Water Resources course redesign',t:'Redesign of the Water Resources course and new syllabus for Hydrology 340.',p:['tr','ek'],o:'ek',a:[doc('Hydrology 340 syllabus fall 2019')]},
+   {d:'20191003',day:1,s:'Peer review due: Journal of Hydrology manuscript',t:'Reviewer comments due for manuscript HYDROL-19-1182.',c:'PRIVATE'},
+   {d:'20191118T0930',m:60,s:'Meeting with university archivist about research records',t:'Discuss transferring field notebooks and lab data to University Archives. Topics: donor agreement, digital preservation of sensor data, restrictions on landowner information.',p:['gh'],o:'gh',l:'University Archives reading room',a:[{n:'Records transfer checklist.txt',type:'text/plain',data:'RECORDS TRANSFER CHECKLIST (draft)\n\n[ ] Field notebooks 2018-2019 (6 vols)\n[ ] Sensor data export (CSV + README)\n[ ] Chain-of-custody forms\n[ ] Landowner access agreements: RESTRICT 25 yrs\n[ ] Lab meeting notes (Google Docs) - export as PDF/A\n[ ] Signed donor agreement\n\nContact: Grace Holloway, University Archives'},doc('Deed of gift draft')]},
+   {d:'20200115T1000',m:90,s:'Grant renewal proposal planning',t:'Plan the renewal proposal for years 3 to 5: expand monitoring to the lower reach and add a public data dashboard.',p:['pr','aw','so'],a:[doc('Renewal proposal outline'),slides('Renewal pitch deck')]},
+   {d:'20200313T1500',m:60,s:'Emergency department meeting: COVID-19 campus closure',t:'Campus moving to remote operations. Discuss lab shutdown, fieldwork suspension and student support.',p:['tr','hb','pr','ek'],o:'tr',meet:1},
+   {d:'20200422T1200',m:60,s:'Earth Day virtual panel: rivers and public health',t:'Panel with River Daily and county health department on water quality during the pandemic.',p:['lf','pr'],meet:1},
+   {d:'20200630T1000',m:60,s:'Fieldwork safety protocol review',t:'Review revised fieldwork safety protocol: masks, one person per vehicle, check-in calls.',p:['so','jp','hb'],meet:1,a:[doc('Fieldwork safety protocol (COVID) v2')]},
+   {d:'20200818',day:1,days:2,s:'Fieldwork: Prairie River (reduced crew)',t:'Sampling at PR-1, PR-3 and PR-6 only, under the revised safety protocol.',p:['jp','so'],l:'Prairie River Field Station, Millbrook'},
+   {d:'20201007T1300',m:150,s:'Dissertation defense: Jonah Park',t:'Final defense, held online. Title: Seasonal nitrate export from agricultural watersheds.',p:['jp','pr','ek'],meet:1,a:[slides('Park defense slides'),pdf('Park dissertation final.pdf')]},
+   {d:'20201210T1400',m:60,s:'Annual report to the Water Board',t:'Present the annual report on nitrate monitoring results and budget.',p:['aw','pr'],meet:1,a:[pdf('Annual report 2020.pdf'),sheet('Monitoring results 2018-2020')]},
+   {d:'20210209T1000',m:60,s:'Teaching: Hydrology 340 lecture planning',t:'Plan hybrid lectures for spring semester.',p:['ek'],meet:1},
+   {d:'20210421T1400',m:90,s:'Oral history interview with University Archives',t:'Recorded oral history about my career and the nitrate monitoring project, for the University Archives faculty papers program.',p:['gh'],o:'gh',l:'University Archives recording studio',a:[pdf('Oral history release form.pdf')]},
+   {d:'20210615T1200',m:90,s:'Farewell lunch for Sam Okoye',t:'Sam starts a faculty job in August.',p:['so','jp','dn','pr'],l:'Riverside Café, 40 Water St'},
+   {d:'20210901T1500',m:45,s:'Sabbatical planning with chair',t:'Discuss sabbatical leave for 2022 and coverage for Hydrology 340.',p:['tr'],c:'PRIVATE'},
+   {d:'20211103T1000',m:60,s:'Data archiving: deposit sensor dataset in repository',t:'Deposit the 2018 to 2021 sensor dataset in the university data repository with a README and a DOI. Coordinate with University Archives on digital preservation.',p:['gh','dn'],meet:1,a:[doc('Dataset README')]},
+   {d:'20211206T0830',m:30,s:'Doctor appointment',t:'',c:'PRIVATE',l:'Northfield Clinic'},
+   {d:'20211215T1100',m:60,s:'Grant closeout meeting',t:'Final reporting and closeout for the nitrate monitoring grant.',p:['aw','pr'],st:'CANCELLED'}
+  ];
+  S.forEach(ev);
+  L.push('END:VCALENDAR');
+  return L.join('\r\n');
+}
+$('#sample').addEventListener('click',()=>load([sample()],'sample data'));
+load([sample()],'sample data');
+}
+</script>
+</body>
+</html>
