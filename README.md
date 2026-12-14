@@ -62,7 +62,7 @@ The technical spec plans a server application and a static single-collection bui
 
 ## Design
 
-The interface uses Rod Library and UNI branding layered over Bootstrap: Panther Purple (#500778) and Goldenrod (#FFB500) as primary colors, with Campaniling (#2E1A47) and Dome (#E5E1E6) from the secondary palette ([UNI brand colors](https://ur.uni.edu/uni-brand/visual-identity/colors)). Type follows the [UNI font guidance](https://ur.uni.edu/brand/visual-identity/fonts): Proxima Nova and Bookmania when the library's Adobe Fonts kit is loaded, otherwise the brand fallbacks Arial and Georgia. The brand layer is one `<style>` block at the top of `index.html`, so it can be replaced with the library site's own stylesheet when deployed.
+The brand layer is one `<style>` block at the top of `index.html`, so it can be replaced with one's own stylesheet when deployed.
 
 Chart colors are adjusted brand hues checked for color-vision-deficiency separation, with a dark-mode set.
 
